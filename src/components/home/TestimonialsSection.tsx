@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Quote, Star } from "lucide-react";
 import { useLocale } from "next-intl";
@@ -85,9 +85,9 @@ function Stars({ value }: { value: number }) {
   );
 }
 
-function ReviewSkeleton() {
+function ReviewSkeletonCard() {
   return (
-    <div className="rounded-[28px] border border-white/10 bg-[#262629] p-6">
+    <div className="min-w-[300px] max-w-[340px] flex-1 rounded-[30px] border border-white/10 bg-[#262629] p-6">
       <div className="flex items-center gap-3">
         <div className="h-11 w-11 animate-pulse rounded-full bg-white/10" />
         <div className="flex-1">
@@ -95,11 +95,14 @@ function ReviewSkeleton() {
           <div className="mt-2 h-3 w-20 animate-pulse rounded-full bg-white/10" />
         </div>
       </div>
+
       <div className="mt-5 h-4 w-24 animate-pulse rounded-full bg-white/10" />
+
       <div className="mt-5 space-y-2">
         <div className="h-3 w-full animate-pulse rounded-full bg-white/10" />
         <div className="h-3 w-[92%] animate-pulse rounded-full bg-white/10" />
         <div className="h-3 w-[78%] animate-pulse rounded-full bg-white/10" />
+        <div className="h-3 w-[60%] animate-pulse rounded-full bg-white/10" />
       </div>
     </div>
   );
@@ -111,6 +114,11 @@ export default function TestimonialsSection() {
 
   const [data, setData] = useState<ReviewsResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const animationRef = useRef<number | null>(null);
+  const lastTimeRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -122,14 +130,20 @@ export default function TestimonialsSection() {
           cache: "no-store",
         });
 
-        const json = await response.json();
+        const rawText = await response.text();
+        const json = rawText ? JSON.parse(rawText) : null;
 
         if (!active) return;
 
         if (response.ok) {
-          setData(json);
+          setData(json as ReviewsResponse);
         } else {
-          console.error("Google reviews error:", json);
+          console.error("Google reviews error:", {
+            status: response.status,
+            statusText: response.statusText,
+            body: json,
+            rawText,
+          });
           setData(null);
         }
       } catch (error) {
@@ -147,7 +161,51 @@ export default function TestimonialsSection() {
     };
   }, []);
 
-  const displayedReviews = useMemo(() => data?.reviews?.slice(0, 3) ?? [], [data]);
+  const displayedReviews = useMemo(() => data?.reviews?.slice(0, 5) ?? [], [data]);
+  const loopedReviews = useMemo(
+    () => [...displayedReviews, ...displayedReviews],
+    [displayedReviews]
+  );
+
+  useEffect(() => {
+    const container = trackRef.current;
+
+    if (!container || loading || displayedReviews.length <= 1) return;
+
+    const speed = 28;
+
+    const step = (timestamp: number) => {
+      if (!container) return;
+
+      if (lastTimeRef.current == null) {
+        lastTimeRef.current = timestamp;
+      }
+
+      const delta = (timestamp - lastTimeRef.current) / 1000;
+      lastTimeRef.current = timestamp;
+
+      if (!isPaused) {
+        container.scrollLeft += speed * delta;
+
+        const resetPoint = container.scrollWidth / 2;
+        if (container.scrollLeft >= resetPoint) {
+          container.scrollLeft -= resetPoint;
+        }
+      }
+
+      animationRef.current = window.requestAnimationFrame(step);
+    };
+
+    animationRef.current = window.requestAnimationFrame(step);
+
+    return () => {
+      if (animationRef.current) {
+        window.cancelAnimationFrame(animationRef.current);
+      }
+      animationRef.current = null;
+      lastTimeRef.current = null;
+    };
+  }, [displayedReviews.length, isPaused, loading]);
 
   return (
     <section className="relative overflow-hidden py-20 md:py-24">
@@ -173,7 +231,7 @@ export default function TestimonialsSection() {
           </p>
         </div>
 
-        <div className="mt-14 grid gap-6 xl:grid-cols-[320px_1fr]">
+        <div className="mt-14 grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
           <motion.aside
             initial={{ opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -216,7 +274,7 @@ export default function TestimonialsSection() {
                     href={data.googleMapsUri}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[#4b83ea] px-5 py-3 text-sm font-medium text-white shadow-[0_12px_30px_rgba(75,131,234,0.25)] transition duration-300 hover:-translate-y-0.5"
+                    className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[#4b83ea] px-5 py-3 text-sm font-medium text-white shadow-[0_12px_30px_rgba(75,131,234,0.25)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_38px_rgba(75,131,234,0.28)]"
                   >
                     {t.cta}
                     <ArrowUpRight className="h-4 w-4" />
@@ -226,71 +284,83 @@ export default function TestimonialsSection() {
             )}
           </motion.aside>
 
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-10 bg-gradient-to-r from-[#f8f7f5] to-transparent xl:block" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 hidden w-10 bg-gradient-to-l from-[#f8f7f5] to-transparent xl:block" />
+
             {loading ? (
-              <>
-                <ReviewSkeleton />
-                <ReviewSkeleton />
-                <ReviewSkeleton />
-              </>
+              <div className="flex gap-6 overflow-x-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <ReviewSkeletonCard />
+                <ReviewSkeletonCard />
+                <ReviewSkeletonCard />
+              </div>
             ) : displayedReviews.length > 0 ? (
-              displayedReviews.map((review, index) => (
-                <motion.article
-                  key={`${review.author}-${index}`}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{
-                    duration: 0.45,
-                    delay: index * 0.08,
-                    ease: "easeOut",
-                  }}
-                  className="group relative overflow-hidden rounded-[30px] bg-[#2a2a2d] p-6 text-white shadow-[0_20px_50px_rgba(17,17,17,0.08)]"
-                >
-                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.12),transparent_30%)] opacity-80" />
+              <div
+                ref={trackRef}
+                className="flex gap-6 overflow-x-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                onMouseEnter={() => setIsPaused(true)}
+                onMouseLeave={() => setIsPaused(false)}
+                onTouchStart={() => setIsPaused(true)}
+                onTouchEnd={() => setIsPaused(false)}
+              >
+                {loopedReviews.map((review, index) => (
+                  <motion.article
+                    key={`${review.author}-${index}`}
+                    initial={{ opacity: 0, y: 18 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{
+                      duration: 0.45,
+                      delay: index * 0.05,
+                      ease: "easeOut",
+                    }}
+                    className="group relative min-w-[300px] max-w-[340px] flex-1 overflow-hidden rounded-[30px] bg-[#2a2a2d] p-6 text-white shadow-[0_20px_50px_rgba(17,17,17,0.08)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_28px_60px_rgba(17,17,17,0.16)]"
+                  >
+                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.12),transparent_30%)] opacity-80" />
 
-                  <div className="relative z-10">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex min-w-0 items-center gap-3">
-                        {review.authorPhoto ? (
-                          <img
-                            src={review.authorPhoto}
-                            alt={review.author}
-                            className="h-11 w-11 rounded-full object-cover"
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                          />
-                        ) : (
-                          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f08a24] text-sm font-semibold text-white">
-                            {review.author.charAt(0).toUpperCase()}
+                    <div className="relative z-10">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex min-w-0 items-center gap-3">
+                          {review.authorPhoto ? (
+                            <img
+                              src={review.authorPhoto}
+                              alt={review.author}
+                              className="h-11 w-11 rounded-full object-cover"
+                              loading="lazy"
+                              referrerPolicy="no-referrer"
+                            />
+                          ) : (
+                            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f08a24] text-sm font-semibold text-white">
+                              {review.author.charAt(0).toUpperCase()}
+                            </div>
+                          )}
+
+                          <div className="min-w-0">
+                            <p className="truncate text-lg font-semibold">
+                              {review.author}
+                            </p>
+                            <p className="text-sm text-white/55">
+                              {review.relativePublishTimeDescription}
+                            </p>
                           </div>
-                        )}
-
-                        <div className="min-w-0">
-                          <p className="truncate text-lg font-semibold">
-                            {review.author}
-                          </p>
-                          <p className="text-sm text-white/55">
-                            {review.relativePublishTimeDescription}
-                          </p>
                         </div>
+
+                        <Quote className="h-5 w-5 shrink-0 text-white/25" />
                       </div>
 
-                      <Quote className="h-5 w-5 shrink-0 text-white/25" />
-                    </div>
+                      <div className="mt-5">
+                        <Stars value={review.rating} />
+                      </div>
 
-                    <div className="mt-5">
-                      <Stars value={review.rating} />
+                      <p className="mt-5 line-clamp-6 text-base leading-8 text-white/92">
+                        {review.text}
+                      </p>
                     </div>
-
-                    <p className="mt-5 line-clamp-5 text-base leading-8 text-white/92">
-                      {review.text}
-                    </p>
-                  </div>
-                </motion.article>
-              ))
+                  </motion.article>
+                ))}
+              </div>
             ) : (
-              <div className="md:col-span-2 xl:col-span-3 rounded-[30px] border border-black/5 bg-white/80 p-8 text-center shadow-[0_20px_60px_rgba(17,17,17,0.06)]">
+              <div className="rounded-[30px] border border-black/5 bg-white/80 p-8 text-center shadow-[0_20px_60px_rgba(17,17,17,0.06)]">
                 <h3 className="text-xl font-semibold tracking-[-0.02em] text-neutral-950">
                   {t.emptyTitle}
                 </h3>
