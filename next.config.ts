@@ -1,7 +1,15 @@
-import type { NextConfig } from "next";
+import path from "node:path";
+import createNextIntlPlugin from "next-intl/plugin";
 
-const nextConfig: NextConfig = {
-  /* config options here */
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+const nextConfig = {
+  turbopack: {
+    root: path.resolve(__dirname),
+  },
+  images: {
+    remotePatterns: [],
+  },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

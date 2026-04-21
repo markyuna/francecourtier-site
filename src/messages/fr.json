@@ -1,0 +1,10 @@
+{
+  "Navbar": {
+    "home": "Accueil",
+    "about": "À propos",
+    "mortgage": "Prêt immobilier",
+    "refinancing": "Rachat de crédit",
+    "insurance": "Assurance emprunteur",
+    "contact": "Contact"
+  }
+}

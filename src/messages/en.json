@@ -1,0 +1,10 @@
+{
+  "Navbar": {
+    "home": "Home",
+    "about": "About",
+    "mortgage": "Mortgage",
+    "refinancing": "Loan restructuring",
+    "insurance": "Borrower insurance",
+    "contact": "Contact"
+  }
+}
