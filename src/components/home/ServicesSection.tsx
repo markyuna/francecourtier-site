@@ -1,37 +1,126 @@
+"use client";
+
+import {motion} from "framer-motion";
+import {ArrowRight, Building2, ShieldCheck, Wallet} from "lucide-react";
+
 import Container from "@/components/layout/Container";
+import {Link} from "@/i18n/navigation";
+
+const services = [
+  {
+    title: "Prêt immobilier",
+    description:
+      "Résidence principale, investissement locatif ou primo-accession avec un accompagnement clair à chaque étape.",
+    icon: Building2,
+    href: "/pret-immobilier",
+    eyebrow: "Financement",
+  },
+  {
+    title: "Rachat de crédit",
+    description:
+      "Rééquilibrez vos mensualités, simplifiez votre gestion budgétaire et retrouvez une vision plus sereine.",
+    icon: Wallet,
+    href: "/rachat-credit",
+    eyebrow: "Optimisation",
+  },
+  {
+    title: "Assurance emprunteur",
+    description:
+      "Réduisez le coût global de votre prêt grâce à une couverture adaptée à votre profil et à votre projet.",
+    icon: ShieldCheck,
+    href: "/assurance-emprunteur",
+    eyebrow: "Protection",
+  },
+];
 
 export default function ServicesSection() {
   return (
-    <section className="py-20">
-      <Container>
-        <div className="mb-10 max-w-2xl">
-          <h2 className="text-3xl font-semibold tracking-tight">Nos expertises</h2>
-          <p className="mt-4 text-neutral-600">
-            Un accompagnement structuré pour chaque étape de votre financement.
-          </p>
+    <section className="relative overflow-hidden py-20 md:py-24 lg:py-28">
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute left-0 top-10 h-56 w-56 rounded-full bg-amber-100/40 blur-3xl" />
+        <div className="absolute right-0 top-20 h-64 w-64 rounded-full bg-neutral-900/5 blur-3xl" />
+      </div>
+
+      <Container className="relative z-10">
+        <div className="mb-12 flex flex-col gap-6 lg:mb-14 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200/70 bg-white/75 px-4 py-2 text-sm text-neutral-700 shadow-sm backdrop-blur-md">
+              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              Nos expertises
+            </div>
+
+            <h2 className="mt-5 text-3xl font-semibold tracking-[-0.03em] text-neutral-950 sm:text-4xl">
+              Des solutions pensées pour chaque besoin de financement.
+            </h2>
+
+            <p className="mt-4 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg">
+              Un accompagnement structuré, humain et stratégique pour vous aider
+              à avancer avec plus de clarté, de sérénité et d’efficacité.
+            </p>
+          </div>
+
+          <Link
+            href="/contact"
+            className="inline-flex items-center gap-2 self-start rounded-full border border-black/10 bg-white/80 px-5 py-3 text-sm font-medium text-neutral-900 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:border-black/20"
+          >
+            Parler de mon projet
+            <ArrowRight size={16} />
+          </Link>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          <div className="rounded-3xl border border-black/5 p-6">
-            <h3 className="text-xl font-medium">Prêt immobilier</h3>
-            <p className="mt-3 text-neutral-600">
-              Résidence principale, investissement locatif ou primo-accession.
-            </p>
-          </div>
+        <div className="grid gap-6 lg:grid-cols-3">
+          {services.map((service, index) => {
+            const Icon = service.icon;
 
-          <div className="rounded-3xl border border-black/5 p-6">
-            <h3 className="text-xl font-medium">Rachat de crédit</h3>
-            <p className="mt-3 text-neutral-600">
-              Rééquilibrez vos mensualités et améliorez votre confort financier.
-            </p>
-          </div>
+            return (
+              <motion.div
+                key={service.title}
+                initial={{opacity: 0, y: 18}}
+                whileInView={{opacity: 1, y: 0}}
+                viewport={{once: true, amount: 0.3}}
+                transition={{duration: 0.5, delay: index * 0.08, ease: "easeOut"}}
+                className="group h-full"
+              >
+                <Link
+                  href={service.href}
+                  className="relative flex h-full flex-col overflow-hidden rounded-[2rem] border border-white/60 bg-white/72 p-6 shadow-[0_18px_50px_rgba(17,17,17,0.06)] backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_65px_rgba(17,17,17,0.09)] sm:p-7"
+                >
+                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.10),transparent_32%)] opacity-80" />
 
-          <div className="rounded-3xl border border-black/5 p-6">
-            <h3 className="text-xl font-medium">Assurance emprunteur</h3>
-            <p className="mt-3 text-neutral-600">
-              Réduisez le coût global de votre prêt grâce à une couverture adaptée.
-            </p>
-          </div>
+                  <div className="relative z-10 flex h-full flex-col">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+                          {service.eyebrow}
+                        </p>
+                        <h3 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-neutral-950">
+                          {service.title}
+                        </h3>
+                      </div>
+
+                      <div className="rounded-2xl border border-amber-100 bg-amber-50/80 p-3 text-amber-700 shadow-sm">
+                        <Icon size={22} />
+                      </div>
+                    </div>
+
+                    <p className="mt-5 flex-1 text-sm leading-7 text-neutral-600 sm:text-[15px]">
+                      {service.description}
+                    </p>
+
+                    <div className="mt-8 flex items-center justify-between border-t border-black/5 pt-5">
+                      <span className="text-sm font-medium text-neutral-900">
+                        Découvrir
+                      </span>
+
+                      <div className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white text-neutral-900 transition duration-300 group-hover:translate-x-1 group-hover:border-black/20">
+                        <ArrowRight size={16} />
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              </motion.div>
+            );
+          })}
         </div>
       </Container>
     </section>
