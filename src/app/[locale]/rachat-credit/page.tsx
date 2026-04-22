@@ -1,3 +1,4 @@
+import Image from "next/image";
 import {setRequestLocale} from "next-intl/server";
 import {
   ArrowRight,
@@ -7,7 +8,9 @@ import {
   FileCheck2,
   ShieldCheck,
   Sparkles,
+  CheckCircle2,
 } from "lucide-react";
+
 import {Link} from "@/i18n/navigation";
 
 type Props = {
@@ -18,13 +21,13 @@ const benefits = [
   {
     title: "Expert du financement",
     description:
-      "Nous sommes spécialistes du financement immobilier et du rachat de crédit, avec une solide expérience et un réseau de partenaires fiables. Chaque solution est adaptée à vos besoins et à votre profil emprunteur.",
+      "Nous sommes spécialistes du financement immobilier et du rachat de crédit, avec une solide expérience et un réseau de partenaires fiables. Chaque solution est pensée selon vos besoins et votre profil emprunteur.",
     icon: BadgeCheck,
   },
   {
     title: "Taux attractifs",
     description:
-      "Grâce à notre expertise et à notre réseau d’établissements partenaires, nous négocions pour vous des conditions de financement compétitives et des mensualités adaptées.",
+      "Grâce à notre expertise et à notre réseau d’établissements partenaires, nous négocions pour vous des conditions compétitives et des mensualités adaptées à votre situation.",
     icon: CircleDollarSign,
   },
   {
@@ -36,13 +39,13 @@ const benefits = [
   {
     title: "Accompagnement personnalisé",
     description:
-      "Nous restons présents à chaque étape : étude de votre situation, choix de la solution, constitution du dossier et accompagnement jusqu’à la finalisation du financement.",
+      "De l’étude de votre situation à la finalisation du financement, nous restons présents à chaque étape pour vous conseiller avec précision.",
     icon: FileCheck2,
   },
   {
-    title: "La transparence de nos courtiers",
+    title: "Transparence de nos courtiers",
     description:
-      "Chez France Courtier, nous privilégions la transparence et l’honnêteté. Nous vous expliquons clairement les options possibles, les conditions proposées et les implications de chaque solution.",
+      "Nous vous expliquons chaque option de manière claire et précise, afin que vous puissiez avancer avec une vision complète des conditions proposées.",
     icon: ShieldCheck,
   },
 ];
@@ -51,7 +54,7 @@ const treasuryUses = [
   "Travaux",
   "Études des enfants",
   "Véhicule",
-  "Dépenses imprévues",
+  "Imprévus",
 ];
 
 const keyPoints = [
@@ -68,15 +71,17 @@ export default async function RachatCreditPage({params}: Props) {
   return (
     <main className="bg-white text-neutral-900">
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(245,158,11,0.16),transparent_32%),radial-gradient(circle_at_bottom_right,rgba(251,191,36,0.12),transparent_30%),linear-gradient(to_bottom,#fffdf8,white_45%,#fffaf2)]" />
-        <div className="relative mx-auto grid max-w-7xl gap-12 px-6 py-20 md:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:px-10 lg:py-24">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(245,158,11,0.18),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(251,191,36,0.14),transparent_26%),linear-gradient(to_bottom,#fffdf8,white_45%,#fffaf2)]" />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-200 to-transparent" />
+
+        <div className="relative mx-auto grid max-w-7xl gap-14 px-6 py-20 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:py-24">
           <div className="flex flex-col justify-center">
-            <div className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-amber-200 bg-white/80 px-4 py-2 text-sm font-medium text-amber-700 backdrop-blur">
+            <div className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-amber-200/80 bg-white/85 px-4 py-2 text-sm font-medium text-amber-700 shadow-sm backdrop-blur">
               <Banknote className="h-4 w-4" />
               NOS SERVICES
             </div>
 
-            <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-neutral-950 md:text-5xl lg:text-6xl">
+            <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-neutral-950 md:text-5xl lg:text-6xl lg:leading-[1.05]">
               Regroupement de{" "}
               <span className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-700 bg-clip-text text-transparent">
                 crédit
@@ -89,16 +94,16 @@ export default async function RachatCreditPage({params}: Props) {
               prêts en un seul et unique crédit.
             </p>
 
-            <p className="mt-4 max-w-2xl text-base leading-7 text-neutral-600">
-              Une approche pratique pour alléger vos mensualités, simplifier la
-              gestion de votre budget et retrouver davantage de visibilité sur
-              vos finances.
+            <p className="mt-4 max-w-2xl text-base leading-8 text-neutral-600">
+              Une solution concrète pour alléger vos mensualités, simplifier la
+              gestion de votre budget et retrouver davantage de sérénité dans
+              vos finances au quotidien.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-3 text-sm font-medium text-white transition hover:bg-neutral-800"
+                className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-3 text-sm font-medium text-white shadow-[0_10px_30px_rgba(0,0,0,0.12)] transition hover:-translate-y-0.5 hover:bg-neutral-800"
               >
                 Plus d&apos;informations
                 <ArrowRight className="h-4 w-4" />
@@ -116,10 +121,10 @@ export default async function RachatCreditPage({params}: Props) {
               {keyPoints.map((point) => (
                 <div
                   key={point}
-                  className="rounded-2xl border border-black/5 bg-white/80 px-4 py-4 text-sm text-neutral-700 shadow-[0_10px_30px_rgba(0,0,0,0.04)] backdrop-blur"
+                  className="rounded-2xl border border-black/5 bg-white/85 px-4 py-4 text-sm text-neutral-700 shadow-[0_12px_30px_rgba(0,0,0,0.04)] backdrop-blur"
                 >
                   <span className="inline-flex items-start gap-3">
-                    <span className="mt-0.5 inline-block h-2.5 w-2.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
                     <span>{point}</span>
                   </span>
                 </div>
@@ -128,24 +133,31 @@ export default async function RachatCreditPage({params}: Props) {
           </div>
 
           <div className="relative">
-            <div className="absolute -left-6 top-10 hidden h-28 w-28 rounded-full bg-amber-200/40 blur-3xl md:block" />
-            <div className="absolute -bottom-8 -right-4 hidden h-36 w-36 rounded-full bg-orange-200/40 blur-3xl md:block" />
+            <div className="absolute -left-8 top-8 hidden h-28 w-28 rounded-full bg-amber-200/50 blur-3xl md:block" />
+            <div className="absolute -bottom-10 -right-4 hidden h-40 w-40 rounded-full bg-orange-200/50 blur-3xl md:block" />
 
-            <div className="grid gap-4">
-              <div className="overflow-hidden rounded-[28px] border border-black/5 bg-white shadow-[0_18px_60px_rgba(0,0,0,0.08)]">
-                <img
-                  src="https://francecourtier.fr/wp-content/uploads/2020/06/hero_image_07.png"
-                  alt="Illustration regroupement de crédit"
-                  className="h-full w-full object-cover"
-                />
+            <div className="grid gap-5">
+              <div className="overflow-hidden rounded-[30px] border border-black/5 bg-white shadow-[0_24px_70px_rgba(0,0,0,0.08)]">
+                <div className="relative aspect-[4/3] w-full">
+                  <Image
+                    src="/images/rachat-credit/hero_image_07.png"
+                    alt="Illustration regroupement de crédit"
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 42vw"
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-tr from-black/10 via-transparent to-white/20" />
+                </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-[1fr_0.9fr]">
-                <div className="rounded-[28px] border border-black/5 bg-white p-6 shadow-[0_18px_50px_rgba(0,0,0,0.06)]">
+              <div className="grid gap-5 sm:grid-cols-[1.08fr_0.92fr] sm:items-stretch">
+                <div className="rounded-[30px] border border-black/5 bg-white/90 p-7 shadow-[0_18px_50px_rgba(0,0,0,0.06)] backdrop-blur">
                   <p className="text-sm font-medium text-amber-700">
                     Bénéficiez d&apos;un accompagnement précis
                   </p>
-                  <p className="mt-3 text-sm leading-7 text-neutral-600">
+
+                  <p className="mt-4 text-sm leading-8 text-neutral-600">
                     Nous travaillons avec les principaux établissements de
                     crédit pour vous proposer les meilleures conditions de
                     financement, selon vos besoins et votre situation
@@ -153,12 +165,17 @@ export default async function RachatCreditPage({params}: Props) {
                   </p>
                 </div>
 
-                <div className="overflow-hidden rounded-[28px] border border-black/5 bg-white shadow-[0_18px_50px_rgba(0,0,0,0.06)]">
-                  <img
-                    src="https://francecourtier.fr/wp-content/uploads/2020/07/hero_inner_03.png"
-                    alt="Accompagnement financement"
-                    className="h-full w-full object-cover"
-                  />
+                <div className="overflow-hidden rounded-[30px] border border-black/5 bg-white shadow-[0_18px_50px_rgba(0,0,0,0.06)]">
+                  <div className="relative aspect-[4/3] h-full min-h-[220px] w-full sm:aspect-auto">
+                    <Image
+                      src="/images/rachat-credit/hero_inner_03.png"
+                      alt="Accompagnement financement"
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 22vw"
+                      className="object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -166,7 +183,10 @@ export default async function RachatCreditPage({params}: Props) {
         </div>
       </section>
 
-      <section id="principe" className="mx-auto max-w-7xl px-6 py-18 md:px-8 lg:px-10">
+      <section
+        id="principe"
+        className="mx-auto max-w-7xl px-6 py-18 md:px-8 lg:px-10"
+      >
         <div className="grid gap-10 lg:grid-cols-[0.92fr_1.08fr]">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-amber-600">
@@ -187,8 +207,8 @@ export default async function RachatCreditPage({params}: Props) {
               <p className="leading-8">
                 Cette solution permet de mieux gérer votre budget, de prévoir
                 plus facilement vos dépenses et, dans de nombreux cas,
-                d’alléger votre charge financière mensuelle grâce à un
-                étalement du remboursement sur une durée plus longue.
+                d’alléger votre charge financière mensuelle grâce à un étalement
+                du remboursement sur une durée plus longue.
               </p>
 
               <p className="leading-8">
@@ -209,7 +229,7 @@ export default async function RachatCreditPage({params}: Props) {
       </section>
 
       <section className="mx-auto max-w-7xl px-6 py-8 md:px-8 lg:px-10">
-        <div className="rounded-[32px] border border-black/5 bg-neutral-950 px-8 py-10 text-white shadow-[0_24px_80px_rgba(0,0,0,0.18)] md:px-10">
+        <div className="rounded-[34px] border border-black/5 bg-neutral-950 px-8 py-10 text-white shadow-[0_28px_90px_rgba(0,0,0,0.18)] md:px-10">
           <div className="grid gap-10 lg:grid-cols-[1fr_0.9fr]">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-amber-300">
@@ -229,7 +249,7 @@ export default async function RachatCreditPage({params}: Props) {
               {treasuryUses.map((item) => (
                 <div
                   key={item}
-                  className="rounded-2xl border border-white/10 bg-white/5 px-5 py-5 text-sm font-medium text-white/90 backdrop-blur"
+                  className="rounded-2xl border border-white/10 bg-white/5 px-5 py-5 text-sm font-medium text-white/90 backdrop-blur transition hover:bg-white/8"
                 >
                   {item}
                 </div>
@@ -261,7 +281,7 @@ export default async function RachatCreditPage({params}: Props) {
             return (
               <article
                 key={item.title}
-                className="group rounded-[28px] border border-black/5 bg-white p-6 shadow-[0_14px_50px_rgba(0,0,0,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_60px_rgba(0,0,0,0.08)]"
+                className="group rounded-[28px] border border-black/5 bg-white p-6 shadow-[0_14px_50px_rgba(0,0,0,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_70px_rgba(0,0,0,0.08)]"
               >
                 <div className="inline-flex rounded-2xl bg-gradient-to-br from-amber-100 to-orange-100 p-3 text-amber-700">
                   <Icon className="h-5 w-5" />
