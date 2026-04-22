@@ -336,7 +336,7 @@ export default async function RachatCreditPage({params}: Props) {
                 </Link>
 
                 <Link
-                  href="/services"
+                  href="/pret-immobilier"
                   className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-6 py-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50"
                 >
                   Voir nos services

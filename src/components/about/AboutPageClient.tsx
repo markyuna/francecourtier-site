@@ -1,0 +1,544 @@
+// src/components/about/AboutPageClient.tsx
+"use client";
+
+import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { motion, useInView, useMotionValue, useSpring, useTransform } from "framer-motion";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Building2,
+  FileSearch,
+  Handshake,
+  HeartHandshake,
+  ShieldCheck,
+  Sparkles,
+  LucideIcon,
+} from "lucide-react";
+
+type StatItem = {
+  value: number;
+  suffix: string;
+  label: string;
+};
+
+type PageContent = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  introLabel: string;
+  introTitle: string;
+  introText: string;
+  highlightTitle: string;
+  highlightText: string;
+  brandQuote: string;
+  expertiseLabel: string;
+  methodLabel: string;
+  trustLabel: string;
+  contactLabel: string;
+  metricsLabel: string;
+  pillarsTitle: string;
+  pillarsDescription: string;
+  pillars: {
+    title: string;
+    text: string;
+  }[];
+  processTitle: string;
+  processDescription: string;
+  process: {
+    title: string;
+    text: string;
+  }[];
+  stats: StatItem[];
+  valuesTitle: string;
+  values: string[];
+  ctaTitle: string;
+  ctaText: string;
+  ctaButton: string;
+};
+
+type Props = {
+  locale: string;
+  content: PageContent;
+};
+
+const pillarIcons = [Building2, Handshake, ShieldCheck];
+const processIcons = [FileSearch, Sparkles, HeartHandshake];
+
+function fadeUp(delay = 0) {
+  return {
+    initial: { opacity: 0, y: 36 },
+    whileInView: { opacity: 1, y: 0 },
+    transition: {
+      duration: 0.75,
+      delay,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+    viewport: { once: true, amount: 0.2 },
+  };
+}
+
+function SectionEyebrow({
+  icon: Icon,
+  label,
+}: {
+  icon: LucideIcon;
+  label: string;
+}) {
+  return (
+    <div className="inline-flex items-center gap-2 rounded-full border border-[#c7a15b]/20 bg-white/80 px-4 py-2 text-sm font-medium text-[#8b6a2d] shadow-[0_10px_30px_rgba(199,161,91,0.08)] backdrop-blur">
+      <Icon className="h-4 w-4" />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+function GoldLine({
+  className = "",
+  delay = 0,
+}: {
+  className?: string;
+  delay?: number;
+}) {
+  return (
+    <motion.div
+      initial={{ scaleX: 0, opacity: 0 }}
+      whileInView={{ scaleX: 1, opacity: 1 }}
+      viewport={{ once: true, amount: 0.8 }}
+      transition={{ duration: 0.9, delay, ease: [0.22, 1, 0.36, 1] }}
+      className={`origin-left h-px bg-gradient-to-r from-transparent via-[#c7a15b] to-transparent ${className}`}
+    />
+  );
+}
+
+function Reveal({
+  children,
+  delay = 0,
+  className = "",
+}: {
+  children: ReactNode;
+  delay?: number;
+  className?: string;
+}) {
+  return (
+    <motion.div className={className} {...fadeUp(delay)}>
+      {children}
+    </motion.div>
+  );
+}
+
+function Counter({
+  value,
+  suffix,
+  duration = 1.6,
+}: {
+  value: number;
+  suffix?: string;
+  duration?: number;
+}) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const isInView = useInView(ref, { once: true, amount: 0.8 });
+  const motionValue = useMotionValue(0);
+  const spring = useSpring(motionValue, {
+    duration: duration * 1000,
+    bounce: 0,
+  });
+  const rounded = useTransform(spring, (latest) => Math.round(latest));
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    const unsubscribe = rounded.on("change", (latest) => {
+      setDisplay(latest);
+    });
+
+    return () => unsubscribe();
+  }, [rounded]);
+
+  useEffect(() => {
+    if (isInView) {
+      motionValue.set(value);
+    }
+  }, [isInView, motionValue, value]);
+
+  return (
+    <span ref={ref}>
+      {display}
+      {suffix}
+    </span>
+  );
+}
+
+function TiltCard({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+
+  const rotateX = useSpring(useTransform(y, [-50, 50], [6, -6]), {
+    stiffness: 140,
+    damping: 18,
+  });
+  const rotateY = useSpring(useTransform(x, [-50, 50], [-6, 6]), {
+    stiffness: 140,
+    damping: 18,
+  });
+
+  return (
+    <motion.div
+      style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+      onMouseMove={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const px = event.clientX - rect.left - rect.width / 2;
+        const py = event.clientY - rect.top - rect.height / 2;
+        x.set(px / 6);
+        y.set(py / 6);
+      }}
+      onMouseLeave={() => {
+        x.set(0);
+        y.set(0);
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export default function AboutPageClient({ locale, content: t }: Props) {
+  const quickStats = useMemo(
+    () => [
+      `${t.stats[0].value}${t.stats[0].suffix} · ${t.stats[0].label}`,
+      `${t.stats[1].value}${t.stats[1].suffix} · ${t.stats[1].label}`,
+      t.stats[2].label,
+    ],
+    [t.stats]
+  );
+
+  return (
+    <main className="relative overflow-hidden bg-[#f7f4ef] text-neutral-900">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(201,169,97,0.18),transparent_28%),radial-gradient(circle_at_85%_14%,rgba(201,169,97,0.12),transparent_18%),radial-gradient(circle_at_50%_100%,rgba(0,0,0,0.05),transparent_30%),linear-gradient(to_bottom,#fbf8f2_0%,#ffffff_28%,#f5efe7_100%)]" />
+      <motion.div
+        animate={{ opacity: [0.45, 0.8, 0.45], scale: [1, 1.08, 1] }}
+        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute left-1/2 top-0 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-[#c7a15b]/10 blur-3xl"
+      />
+      <motion.div
+        animate={{ opacity: [0.25, 0.5, 0.25], x: [0, 20, 0], y: [0, 18, 0] }}
+        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute left-[-120px] top-[240px] h-[280px] w-[280px] rounded-full bg-[#c7a15b]/8 blur-3xl"
+      />
+      <motion.div
+        animate={{ opacity: [0.2, 0.4, 0.2], x: [0, -24, 0] }}
+        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute right-[-80px] top-[620px] h-[320px] w-[320px] rounded-full bg-black/[0.04] blur-3xl"
+      />
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#c7a15b]/50 to-transparent" />
+
+      <section className="relative mx-auto max-w-7xl px-6 pb-16 pt-24 md:px-8 md:pb-20 md:pt-32">
+        <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+          <div className="max-w-3xl">
+            <Reveal>
+              <SectionEyebrow icon={BadgeCheck} label={t.eyebrow} />
+            </Reveal>
+
+            <Reveal delay={0.05}>
+              <h1 className="mt-6 max-w-5xl text-4xl font-semibold leading-[1.05] tracking-tight text-neutral-950 md:text-6xl xl:text-[4.5rem]">
+                {t.title}
+              </h1>
+            </Reveal>
+
+            <Reveal delay={0.12}>
+              <p className="mt-6 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg">
+                {t.description}
+              </p>
+            </Reveal>
+
+            <Reveal delay={0.18}>
+              <div className="mt-8 flex flex-wrap gap-3">
+                {quickStats.map((item) => (
+                  <div
+                    key={item}
+                    className="rounded-full border border-black/5 bg-white/75 px-4 py-2 text-sm text-neutral-600 backdrop-blur"
+                  >
+                    {item}
+                  </div>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+
+          <Reveal delay={0.18}>
+            <TiltCard className="relative hidden md:block">
+              <div className="absolute inset-0 rounded-[36px] bg-gradient-to-br from-[#c7a15b]/18 via-transparent to-black/5 blur-2xl" />
+              <div className="relative overflow-hidden rounded-[36px] border border-white/60 bg-white/80 p-6 shadow-[0_30px_90px_rgba(0,0,0,0.08)] backdrop-blur md:p-7">
+                <GoldLine className="absolute inset-x-0 top-0" />
+                <p className="text-sm font-medium uppercase tracking-[0.24em] text-[#8b6a2d]">
+                  {t.highlightTitle}
+                </p>
+                <p className="mt-4 text-lg leading-8 text-neutral-700">
+                  {t.highlightText}
+                </p>
+
+                <div className="mt-8">
+                  <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-neutral-400">
+                    <Sparkles className="h-4 w-4 text-[#8b6a2d]" />
+                    {t.metricsLabel}
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    {t.stats.map((stat, index) => (
+                      <motion.div
+                        key={stat.label}
+                        {...fadeUp(0.1 + index * 0.08)}
+                        className="group relative overflow-hidden rounded-[24px] border border-black/5 bg-[#faf7f2] px-4 py-5 transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(0,0,0,0.06)]"
+                      >
+                        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#c7a15b]/50 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+                        <p className="text-2xl font-semibold text-neutral-950">
+                          <Counter value={stat.value} suffix={stat.suffix} />
+                        </p>
+                        <p className="mt-1 text-sm leading-6 text-neutral-500">
+                          {stat.label}
+                        </p>
+                      </motion.div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </TiltCard>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="relative mx-auto max-w-7xl px-6 py-10 md:px-8 md:py-16">
+        <div className="grid gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:items-center">
+          <Reveal>
+            <div className="group relative overflow-hidden rounded-[34px] border border-black/5 bg-white p-8 shadow-[0_24px_70px_rgba(0,0,0,0.05)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_28px_80px_rgba(0,0,0,0.07)] md:p-10">
+              <motion.div
+                animate={{ scale: [1, 1.15, 1] }}
+                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute right-0 top-0 h-32 w-32 rounded-full bg-[#c7a15b]/10 blur-2xl"
+              />
+              <div className="relative">
+                <SectionEyebrow icon={Handshake} label={t.introLabel} />
+
+                <h2 className="mt-5 text-3xl font-semibold tracking-tight text-neutral-950 md:text-4xl">
+                  {t.introTitle}
+                </h2>
+
+                <p className="mt-6 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg">
+                  {t.introText}
+                </p>
+              </div>
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.08}>
+            <div className="group relative overflow-hidden rounded-[34px] border border-[#c7a15b]/20 bg-[#111111] p-8 text-white shadow-[0_28px_90px_rgba(0,0,0,0.18)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_36px_100px_rgba(0,0,0,0.22)] md:p-10">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(214,181,117,0.24),transparent_26%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.07),transparent_22%)]" />
+              <GoldLine className="absolute inset-x-0 top-0" delay={0.15} />
+
+              <div className="relative">
+                <p className="text-sm font-medium uppercase tracking-[0.24em] text-[#d6b575]">
+                  France Courtier
+                </p>
+                <p className="mt-6 text-2xl font-medium leading-relaxed text-white/95 md:text-3xl">
+                  {t.brandQuote}
+                </p>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="relative mx-auto max-w-7xl px-6 py-14 md:px-8 md:py-20">
+        <Reveal>
+          <div className="max-w-3xl">
+            <SectionEyebrow icon={Building2} label={t.expertiseLabel} />
+            <h2 className="mt-5 text-3xl font-semibold tracking-tight text-neutral-950 md:text-5xl">
+              {t.pillarsTitle}
+            </h2>
+            <p className="mt-5 text-base leading-8 text-neutral-600 md:text-lg">
+              {t.pillarsDescription}
+            </p>
+            <GoldLine className="mt-8 w-40" delay={0.1} />
+          </div>
+        </Reveal>
+
+        <div className="mt-10 grid gap-6 lg:grid-cols-3">
+          {t.pillars.map((pillar, index) => {
+            const Icon = pillarIcons[index];
+
+            return (
+              <motion.article
+                key={pillar.title}
+                {...fadeUp(index * 0.08)}
+                whileHover={{ y: -10 }}
+                className="group relative overflow-hidden rounded-[30px] border border-black/5 bg-white p-7 shadow-[0_18px_50px_rgba(0,0,0,0.04)] transition-all duration-500 hover:border-[#c7a15b]/20 hover:shadow-[0_26px_70px_rgba(0,0,0,0.08)]"
+              >
+                <motion.div
+                  initial={false}
+                  whileHover={{ opacity: 1 }}
+                  className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(199,161,91,0.10),transparent_28%)] opacity-0 transition-opacity duration-500"
+                />
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#c7a15b]/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+
+                <div className="relative">
+                  <motion.div
+                    whileHover={{ scale: 1.08, rotate: 3 }}
+                    className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f6efe3] text-[#8b6a2d] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
+                  >
+                    <Icon className="h-5 w-5" />
+                  </motion.div>
+
+                  <h3 className="mt-6 text-xl font-semibold text-neutral-950">
+                    {pillar.title}
+                  </h3>
+
+                  <p className="mt-4 text-sm leading-7 text-neutral-600 md:text-base">
+                    {pillar.text}
+                  </p>
+
+                  <div className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-[#8b6a2d] opacity-0 transition-all duration-500 group-hover:translate-x-1 group-hover:opacity-100">
+                    <span>France Courtier</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </div>
+                </div>
+              </motion.article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="relative mx-auto max-w-7xl px-6 py-14 md:px-8 md:py-20">
+        <Reveal>
+          <div className="relative overflow-hidden rounded-[38px] border border-black/5 bg-white p-8 shadow-[0_24px_70px_rgba(0,0,0,0.05)] md:p-10 lg:p-12">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(199,161,91,0.08),transparent_24%),linear-gradient(to_bottom,rgba(255,255,255,0.85),rgba(250,248,244,0.9))]" />
+
+            <div className="relative">
+              <div className="max-w-3xl">
+                <SectionEyebrow icon={Sparkles} label={t.methodLabel} />
+                <h2 className="mt-5 text-3xl font-semibold tracking-tight text-neutral-950 md:text-5xl">
+                  {t.processTitle}
+                </h2>
+                <p className="mt-5 text-base leading-8 text-neutral-600 md:text-lg">
+                  {t.processDescription}
+                </p>
+                <GoldLine className="mt-8 w-40" delay={0.05} />
+              </div>
+
+              <div className="mt-10 grid gap-6 lg:grid-cols-3">
+                {t.process.map((step, index) => {
+                  const Icon = processIcons[index];
+
+                  return (
+                    <motion.div
+                      key={step.title}
+                      {...fadeUp(0.08 + index * 0.08)}
+                      whileHover={{ y: -6 }}
+                      className="group relative overflow-hidden rounded-[28px] border border-black/5 bg-[#faf8f4] p-6 transition-all duration-500 hover:bg-white hover:shadow-[0_18px_40px_rgba(0,0,0,0.06)]"
+                    >
+                      <div className="absolute right-0 top-0 h-24 w-24 rounded-full bg-[#c7a15b]/10 blur-2xl opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+
+                      <div className="relative">
+                        <div className="flex items-center gap-4">
+                          <motion.div
+                            whileHover={{ scale: 1.08 }}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#8b6a2d] shadow-sm"
+                          >
+                            <Icon className="h-5 w-5" />
+                          </motion.div>
+                          <span className="text-sm font-medium tracking-[0.18em] text-neutral-400">
+                            0{index + 1}
+                          </span>
+                        </div>
+
+                        <h3 className="mt-5 text-xl font-semibold text-neutral-950">
+                          {step.title}
+                        </h3>
+
+                        <p className="mt-3 text-sm leading-7 text-neutral-600 md:text-base">
+                          {step.text}
+                        </p>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
+      <section className="relative mx-auto max-w-7xl px-6 py-14 md:px-8 md:py-20">
+        <div className="grid gap-8 lg:grid-cols-[0.92fr_1.08fr]">
+          <Reveal>
+            <div className="group relative overflow-hidden rounded-[34px] border border-[#c7a15b]/20 bg-[#161616] p-8 text-white shadow-[0_22px_70px_rgba(0,0,0,0.15)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_30px_90px_rgba(0,0,0,0.22)] md:p-10">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(214,181,117,0.18),transparent_24%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.06),transparent_26%)]" />
+
+              <div className="relative">
+                <SectionEyebrow icon={ShieldCheck} label={t.trustLabel} />
+                <h2 className="mt-5 text-3xl font-semibold tracking-tight md:text-4xl">
+                  {t.valuesTitle}
+                </h2>
+                <GoldLine className="mt-8 w-40" delay={0.08} />
+
+                <div className="mt-8 space-y-4">
+                  {t.values.map((value, index) => (
+                    <motion.div
+                      key={value}
+                      {...fadeUp(index * 0.07)}
+                      className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-4 transition-all duration-500 hover:translate-x-1 hover:bg-white/10"
+                    >
+                      <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#d6b575]" />
+                      <p className="text-sm leading-7 text-white/85 md:text-base">
+                        {value}
+                      </p>
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.08}>
+            <div className="group relative overflow-hidden rounded-[34px] border border-black/5 bg-gradient-to-br from-[#f7efe0] via-white to-[#f4eee6] p-8 shadow-[0_20px_60px_rgba(0,0,0,0.04)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_28px_80px_rgba(0,0,0,0.08)] md:p-10">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(199,161,91,0.12),transparent_22%)] opacity-80" />
+              <GoldLine className="absolute inset-x-0 top-0" delay={0.12} />
+
+              <div className="relative">
+                <SectionEyebrow icon={HeartHandshake} label={t.contactLabel} />
+
+                <h2 className="mt-5 text-3xl font-semibold tracking-tight text-neutral-950 md:text-4xl">
+                  {t.ctaTitle}
+                </h2>
+
+                <p className="mt-5 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg">
+                  {t.ctaText}
+                </p>
+
+                <motion.a
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.98 }}
+                  href={`/${locale}/contact`}
+                  className="group/cta mt-8 inline-flex items-center gap-3 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_14px_30px_rgba(17,17,17,0.18)] transition-all duration-300 hover:shadow-[0_18px_36px_rgba(17,17,17,0.24)]"
+                >
+                  <span>{t.ctaButton}</span>
+                  <motion.span
+                    initial={false}
+                    whileHover={{ x: 2 }}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/10"
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                  </motion.span>
+                </motion.a>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+    </main>
+  );
+}
