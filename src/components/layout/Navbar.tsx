@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {AnimatePresence, motion} from "framer-motion";
 import {ChevronDown, Menu, Phone, X} from "lucide-react";
 
@@ -12,6 +12,7 @@ import {Link, usePathname} from "@/i18n/navigation";
 const mainLinks = [
   {href: "/", label: "Accueil"},
   {href: "/a-propos", label: "À propos"},
+  {href: "/devis", label: "Devis"},
   {href: "/contact", label: "Contact"},
 ];
 
@@ -21,26 +22,29 @@ const serviceLinks = [
   {href: "/assurance-emprunteur", label: "Assurance emprunteur"},
 ];
 
+function cn(...classes: Array<string | false | null | undefined>) {
+  return classes.filter(Boolean).join(" ");
+}
+
 export default function Navbar() {
   const pathname = usePathname();
+
   const [open, setOpen] = useState(false);
-  const [isVisible, setIsVisible] = useState(true);
   const [servicesOpen, setServicesOpen] = useState(false);
+  const [scrollVisible, setScrollVisible] = useState(true);
+
+  const lastScrollYRef = useRef(0);
 
   const isServicesActive = useMemo(
     () => serviceLinks.some((link) => pathname === link.href),
     [pathname],
   );
 
+  const isVisible = open || scrollVisible;
+
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
-
-    if (open) {
-      document.body.style.overflow = "hidden";
-      setIsVisible(true);
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = open ? "hidden" : "";
 
     return () => {
       document.body.style.overflow = previousOverflow;
@@ -48,20 +52,19 @@ export default function Navbar() {
   }, [open]);
 
   useEffect(() => {
-    let lastScrollY = window.scrollY;
+    if (open) {
+      return;
+    }
+
+    lastScrollYRef.current = window.scrollY;
 
     function handleScroll() {
       const currentScrollY = window.scrollY;
-
-      if (open) {
-        setIsVisible(true);
-        lastScrollY = currentScrollY;
-        return;
-      }
+      const lastScrollY = lastScrollYRef.current;
 
       if (currentScrollY <= 24) {
-        setIsVisible(true);
-        lastScrollY = currentScrollY;
+        setScrollVisible((prev) => (prev ? prev : true));
+        lastScrollYRef.current = currentScrollY;
         return;
       }
 
@@ -71,13 +74,10 @@ export default function Navbar() {
         return;
       }
 
-      if (currentScrollY > lastScrollY && currentScrollY > 120) {
-        setIsVisible(false);
-      } else {
-        setIsVisible(true);
-      }
+      const nextVisible = !(currentScrollY > lastScrollY && currentScrollY > 120);
 
-      lastScrollY = currentScrollY;
+      setScrollVisible((prev) => (prev === nextVisible ? prev : nextVisible));
+      lastScrollYRef.current = currentScrollY;
     }
 
     window.addEventListener("scroll", handleScroll, {passive: true});
@@ -89,11 +89,12 @@ export default function Navbar() {
 
   function closeMenu() {
     setOpen(false);
+    setServicesOpen(false);
   }
 
   return (
     <motion.header
-      initial={{y: 0}}
+      initial={false}
       animate={{y: isVisible ? 0 : "-110%"}}
       transition={{duration: 0.28, ease: "easeOut"}}
       className="sticky top-0 z-50 border-b border-black/5 bg-white/78 backdrop-blur-2xl"
@@ -125,6 +126,7 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                onClick={closeMenu}
                 className="relative py-2 text-sm font-medium tracking-[0.01em] text-neutral-700 transition-colors duration-200 hover:text-neutral-950"
               >
                 <span className="relative z-10">{link.label}</span>
@@ -167,9 +169,10 @@ export default function Navbar() {
               <span className="relative z-10">Services</span>
               <ChevronDown
                 size={16}
-                className={`relative z-10 transition-transform duration-200 ${
-                  servicesOpen ? "rotate-180" : ""
-                }`}
+                className={cn(
+                  "relative z-10 transition-transform duration-200",
+                  servicesOpen && "rotate-180",
+                )}
               />
 
               {isServicesActive ? (
@@ -210,17 +213,20 @@ export default function Navbar() {
                           <Link
                             key={link.href}
                             href={link.href}
-                            className={`flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium transition ${
+                            onClick={closeMenu}
+                            className={cn(
+                              "flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium transition",
                               isActive
                                 ? "bg-neutral-950 text-white"
-                                : "text-neutral-800 hover:bg-neutral-50"
-                            }`}
+                                : "text-neutral-800 hover:bg-neutral-50",
+                            )}
                           >
                             <span>{link.label}</span>
                             <span
-                              className={`text-xs ${
-                                isActive ? "text-white/70" : "text-neutral-400"
-                              }`}
+                              className={cn(
+                                "text-xs",
+                                isActive ? "text-white/70" : "text-neutral-400",
+                              )}
                             >
                               →
                             </span>
@@ -241,6 +247,7 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                onClick={closeMenu}
                 className="relative py-2 text-sm font-medium tracking-[0.01em] text-neutral-700 transition-colors duration-200 hover:text-neutral-950"
               >
                 <span className="relative z-10">{link.label}</span>
@@ -274,7 +281,8 @@ export default function Navbar() {
           </a>
 
           <Link
-            href="/contact"
+            href="/devis"
+            onClick={closeMenu}
             className="inline-flex items-center justify-center rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white shadow-[0_14px_30px_rgba(17,17,17,0.12)] transition hover:-translate-y-0.5 hover:bg-neutral-800"
           >
             Étude gratuite
@@ -323,17 +331,19 @@ export default function Navbar() {
                           key={link.href}
                           href={link.href}
                           onClick={closeMenu}
-                          className={`flex items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium transition ${
+                          className={cn(
+                            "flex items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium transition",
                             isActive
                               ? "bg-neutral-950 text-white"
-                              : "text-neutral-800 hover:bg-neutral-50"
-                          }`}
+                              : "text-neutral-800 hover:bg-neutral-50",
+                          )}
                         >
                           <span>{link.label}</span>
                           <span
-                            className={`text-sm ${
-                              isActive ? "text-white/70" : "text-neutral-400"
-                            }`}
+                            className={cn(
+                              "text-sm",
+                              isActive ? "text-white/70" : "text-neutral-400",
+                            )}
                           >
                             0{index + 1}
                           </span>
@@ -355,17 +365,19 @@ export default function Navbar() {
                               key={link.href}
                               href={link.href}
                               onClick={closeMenu}
-                              className={`flex items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium transition ${
+                              className={cn(
+                                "flex items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium transition",
                                 isActive
                                   ? "bg-neutral-950 text-white"
-                                  : "text-neutral-800 hover:bg-white"
-                              }`}
+                                  : "text-neutral-800 hover:bg-white",
+                              )}
                             >
                               <span>{link.label}</span>
                               <span
-                                className={`text-sm ${
-                                  isActive ? "text-white/70" : "text-neutral-400"
-                                }`}
+                                className={cn(
+                                  "text-sm",
+                                  isActive ? "text-white/70" : "text-neutral-400",
+                                )}
                               >
                                 0{index + 3}
                               </span>
@@ -375,7 +387,7 @@ export default function Navbar() {
                       </div>
                     </div>
 
-                    {mainLinks.slice(2).map((link) => {
+                    {mainLinks.slice(2).map((link, index) => {
                       const isActive = pathname === link.href;
 
                       return (
@@ -383,19 +395,21 @@ export default function Navbar() {
                           key={link.href}
                           href={link.href}
                           onClick={closeMenu}
-                          className={`mt-1 flex items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium transition ${
+                          className={cn(
+                            "mt-1 flex items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium transition",
                             isActive
                               ? "bg-neutral-950 text-white"
-                              : "text-neutral-800 hover:bg-neutral-50"
-                          }`}
+                              : "text-neutral-800 hover:bg-neutral-50",
+                          )}
                         >
                           <span>{link.label}</span>
                           <span
-                            className={`text-sm ${
-                              isActive ? "text-white/70" : "text-neutral-400"
-                            }`}
+                            className={cn(
+                              "text-sm",
+                              isActive ? "text-white/70" : "text-neutral-400",
+                            )}
                           >
-                            06
+                            0{index + 6}
                           </span>
                         </Link>
                       );
@@ -412,7 +426,7 @@ export default function Navbar() {
                     </a>
 
                     <Link
-                      href="/contact"
+                      href="/devis"
                       onClick={closeMenu}
                       className="inline-flex items-center justify-center rounded-full bg-neutral-950 px-4 py-3 text-sm font-medium text-white"
                     >
