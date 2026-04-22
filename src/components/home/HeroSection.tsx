@@ -15,19 +15,31 @@ import Container from "@/components/layout/Container";
 import { Link } from "@/i18n/navigation";
 
 type GoogleReviewsSummary = {
+  ok?: boolean;
   userRatingCount?: number;
   rating?: number | null;
+  googleMapsUri?: string | null;
 };
 
 type StatItem = {
   icon: typeof Star;
   value: string;
   label: string;
+  sublabel?: string;
 };
+
+function safeJsonParse<T>(value: string): T | null {
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return null;
+  }
+}
 
 export default function HeroSection() {
   const [reviewsCount, setReviewsCount] = useState<number | null>(null);
   const [rating, setRating] = useState<number | null>(null);
+  const [googleMapsUri, setGoogleMapsUri] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -40,9 +52,7 @@ export default function HeroSection() {
         });
 
         const rawText = await response.text();
-        const data: GoogleReviewsSummary | null = rawText
-          ? (JSON.parse(rawText) as GoogleReviewsSummary)
-          : null;
+        const data = safeJsonParse<GoogleReviewsSummary>(rawText);
 
         if (!active || !response.ok || !data) return;
 
@@ -50,10 +60,14 @@ export default function HeroSection() {
           typeof data.userRatingCount === "number" ? data.userRatingCount : null
         );
         setRating(typeof data.rating === "number" ? data.rating : null);
+        setGoogleMapsUri(
+          typeof data.googleMapsUri === "string" ? data.googleMapsUri : null
+        );
       } catch {
         if (!active) return;
         setReviewsCount(null);
         setRating(null);
+        setGoogleMapsUri(null);
       }
     }
 
@@ -68,10 +82,9 @@ export default function HeroSection() {
     () => [
       {
         icon: Star,
-        value: reviewsCount ? `${reviewsCount}+` : "90+",
-        label: rating
-          ? `avis Google · ${rating.toFixed(1)}/5`
-          : "avis clients",
+        value: reviewsCount ? String(reviewsCount) : "90+",
+        label: "avis Google",
+        sublabel: rating ? `Note moyenne ${rating.toFixed(1)}/5` : undefined,
       },
       {
         icon: Clock3,
@@ -146,7 +159,7 @@ export default function HeroSection() {
             <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-neutral-600">
               <div className="flex items-center gap-2">
                 <Star size={16} className="text-amber-600" />
-                {reviewsCount ? `${reviewsCount}+ avis Google` : "90+ avis clients"}
+                {reviewsCount ? `${reviewsCount} avis Google` : "90+ avis clients"}
                 {rating ? ` · ${rating.toFixed(1)}/5` : ""}
               </div>
 
@@ -160,6 +173,20 @@ export default function HeroSection() {
                 Accompagnement personnalisé
               </div>
             </div>
+
+            {googleMapsUri ? (
+              <div className="mt-4">
+                <a
+                  href={googleMapsUri}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-neutral-700 transition hover:text-neutral-950"
+                >
+                  Voir les avis sur Google
+                  <ArrowRight size={14} />
+                </a>
+              </div>
+            ) : null}
           </motion.div>
 
           <motion.div
@@ -220,9 +247,9 @@ export default function HeroSection() {
             </div>
 
             <div className="relative z-10 mt-12 grid gap-4 sm:grid-cols-3">
-              {stats.map(({ icon: Icon, value, label }, index) => (
+              {stats.map(({ icon: Icon, value, label, sublabel }, index) => (
                 <motion.div
-                  key={label}
+                  key={`${label}-${index}`}
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
@@ -241,6 +268,12 @@ export default function HeroSection() {
                   <p className="mt-1 text-xs leading-5 text-neutral-500">
                     {label}
                   </p>
+
+                  {sublabel ? (
+                    <p className="mt-1 text-[11px] leading-5 text-neutral-400">
+                      {sublabel}
+                    </p>
+                  ) : null}
                 </motion.div>
               ))}
             </div>

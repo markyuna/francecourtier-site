@@ -24,6 +24,46 @@ type GooglePlacesResponse = {
   reviews?: GoogleReview[];
 };
 
+type PublicGoogleReview = {
+  author: string;
+  authorPhoto: string | null;
+  authorUri: string | null;
+  rating: number;
+  text: string;
+  relativePublishTimeDescription: string;
+  publishTime: string | null;
+};
+
+type GoogleReviewsApiResponse = {
+  ok: boolean;
+  name: string;
+  rating: number | null;
+  userRatingCount: number;
+  googleMapsUri: string | null;
+  reviews: PublicGoogleReview[];
+};
+
+function safeJsonParse<T>(value: string): T | null {
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeReview(review: GoogleReview): PublicGoogleReview {
+  return {
+    author: review.authorAttribution?.displayName ?? "Client",
+    authorPhoto: review.authorAttribution?.photoUri ?? null,
+    authorUri: review.authorAttribution?.uri ?? null,
+    rating: typeof review.rating === "number" ? review.rating : 0,
+    text: review.text?.text ?? "",
+    relativePublishTimeDescription:
+      review.relativePublishTimeDescription ?? "",
+    publishTime: review.publishTime ?? null,
+  };
+}
+
 export async function GET() {
   const apiKey = process.env.GOOGLE_MAPS_API_KEY;
   const placeId = process.env.GOOGLE_PLACE_ID;
@@ -31,9 +71,8 @@ export async function GET() {
   if (!apiKey || !placeId) {
     return NextResponse.json(
       {
+        ok: false,
         error: "Missing GOOGLE_MAPS_API_KEY or GOOGLE_PLACE_ID",
-        hasApiKey: Boolean(apiKey),
-        hasPlaceId: Boolean(placeId),
       },
       { status: 500 }
     );
@@ -66,45 +105,43 @@ export async function GET() {
       console.error("Google Places API error:", {
         status: response.status,
         statusText: response.statusText,
-        rawText,
       });
 
       return NextResponse.json(
         {
+          ok: false,
           error: "Failed to fetch Google reviews",
           status: response.status,
           statusText: response.statusText,
-          details: rawText,
         },
         { status: response.status }
       );
     }
 
-    const data: GooglePlacesResponse = rawText
-      ? (JSON.parse(rawText) as GooglePlacesResponse)
-      : {};
+    const data = safeJsonParse<GooglePlacesResponse>(rawText) ?? {};
 
-    return NextResponse.json({
+    const payload: GoogleReviewsApiResponse = {
+      ok: true,
       name: data.displayName?.text ?? "France Courtier",
-      rating: data.rating ?? null,
-      userRatingCount: data.userRatingCount ?? 0,
+      rating: typeof data.rating === "number" ? data.rating : null,
+      userRatingCount:
+        typeof data.userRatingCount === "number" ? data.userRatingCount : 0,
       googleMapsUri: data.googleMapsUri ?? null,
-      reviews: (data.reviews ?? []).map((review: GoogleReview) => ({
-        author: review.authorAttribution?.displayName ?? "Client",
-        authorPhoto: review.authorAttribution?.photoUri ?? null,
-        authorUri: review.authorAttribution?.uri ?? null,
-        rating: review.rating ?? 0,
-        text: review.text?.text ?? "",
-        relativePublishTimeDescription:
-          review.relativePublishTimeDescription ?? "",
-        publishTime: review.publishTime ?? null,
-      })),
+      reviews: (data.reviews ?? []).map(normalizeReview),
+    };
+
+    return NextResponse.json(payload, {
+      status: 200,
+      headers: {
+        "Cache-Control": "no-store",
+      },
     });
   } catch (error) {
     console.error("Unexpected server error in /api/google-reviews:", error);
 
     return NextResponse.json(
       {
+        ok: false,
         error: "Unexpected server error",
         details: error instanceof Error ? error.message : "Unknown error",
       },
