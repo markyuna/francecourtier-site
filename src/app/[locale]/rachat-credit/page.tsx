@@ -328,7 +328,7 @@ export default async function RachatCreditPage({params}: Props) {
 
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
-                  href="/contact"
+                  href="/devis"
                   className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3 text-sm font-medium text-white transition hover:bg-amber-600"
                 >
                   Demander une étude

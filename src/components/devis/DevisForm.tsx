@@ -219,9 +219,7 @@ function UploadCard({
         <div className="mb-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-white/80 transition group-hover:scale-105">
           <UploadCloud className="h-6 w-6" />
         </div>
-        <p className="text-sm font-medium text-white">
-          Glissez-déposez vos fichiers ici
-        </p>
+        <p className="text-sm font-medium text-white">Glissez-déposez vos fichiers ici</p>
         <p className="mt-1 text-sm text-white/55">
           ou cliquez pour sélectionner des PDF, JPG ou PNG
         </p>
@@ -438,97 +436,7 @@ export default function DevisForm() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.05),transparent_45%)]" />
       </div>
 
-      <div className="relative grid gap-8 p-5 md:p-8 xl:grid-cols-[0.95fr_1.35fr] xl:p-10">
-        <aside className="rounded-[28px] border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm">
-          <div className="inline-flex items-center gap-2 rounded-full border border-orange-300/20 bg-orange-400/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.22em] text-orange-100">
-            <Sparkles className="h-3.5 w-3.5" />
-            Étude gratuite
-          </div>
-
-          <h2 className="mt-5 text-2xl font-semibold tracking-tight text-white md:text-3xl">
-            Préparez votre dossier en quelques minutes
-          </h2>
-
-          <p className="mt-3 text-sm leading-7 text-white/65 md:text-[15px]">
-            Plus votre dossier est complet, plus notre analyse sera rapide, précise et
-            personnalisée.
-          </p>
-
-          <div className="mt-6 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-2 rounded-full bg-[linear-gradient(90deg,#f59e0b,#fdba74,#fde68a)] transition-all duration-300"
-              style={{width: `${completion}%`}}
-            />
-          </div>
-
-          <div className="mt-2 flex items-center justify-between text-xs tracking-[0.18em] text-white/40 uppercase">
-            <span>Progression</span>
-            <span>{Math.round(completion)}%</span>
-          </div>
-
-          <div className="mt-8 space-y-3">
-            {steps.map((item) => {
-              const Icon = item.icon;
-              const isActive = item.id === step;
-              const isDone = item.id < step;
-
-              return (
-                <div
-                  key={item.id}
-                  className={cn(
-                    "flex items-center gap-3 rounded-2xl border px-4 py-3 transition",
-                    isActive
-                      ? "border-orange-200/30 bg-white/[0.08]"
-                      : "border-white/8 bg-white/[0.03]",
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "flex h-10 w-10 items-center justify-center rounded-full border",
-                      isDone
-                        ? "border-emerald-300/20 bg-emerald-400/15 text-emerald-200"
-                        : isActive
-                          ? "border-orange-300/20 bg-orange-400/15 text-orange-100"
-                          : "border-white/10 bg-white/5 text-white/55",
-                    )}
-                  >
-                    {isDone ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
-                  </div>
-
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-white">{item.title}</p>
-                    <p className="text-xs text-white/45">Étape {item.id}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-8 grid gap-3">
-            <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <div className="flex items-center gap-2 text-white">
-                <Lock className="h-4 w-4 text-orange-200" />
-                <p className="text-sm font-medium">Transmission sécurisée</p>
-              </div>
-              <p className="mt-2 text-sm leading-6 text-white/55">
-                Vos documents sont utilisés uniquement dans le cadre de l’étude de votre
-                demande.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <div className="flex items-center gap-2 text-white">
-                <CheckCircle2 className="h-4 w-4 text-emerald-200" />
-                <p className="text-sm font-medium">Documents reçus</p>
-              </div>
-              <p className="mt-2 text-sm leading-6 text-white/55">
-                {files.length} fichier{files.length > 1 ? "s" : ""} ajouté
-                {files.length > 1 ? "s" : ""} à votre dossier.
-              </p>
-            </div>
-          </div>
-        </aside>
-
+      <div className="relative grid gap-8 p-5 md:p-8 xl:grid-cols-[1.35fr_0.95fr] xl:p-10">
         <div className="rounded-[28px] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm md:p-7">
           <AnimatePresence mode="wait">
             {success ? (
@@ -549,8 +457,7 @@ export default function DevisForm() {
 
                 <p className="mt-3 max-w-xl text-sm leading-7 text-white/65 md:text-[15px]">
                   Nous avons bien reçu votre dossier. Un conseiller France Courtier vous
-                  contactera rapidement pour vous proposer une première analyse
-                  personnalisée.
+                  contactera rapidement pour vous proposer une première analyse personnalisée.
                 </p>
 
                 <button
@@ -772,9 +679,7 @@ export default function DevisForm() {
                 {step === 3 ? (
                   <div className="space-y-5">
                     <div className="rounded-[24px] border border-white/10 bg-black/20 p-4">
-                      <p className="text-sm font-medium text-white">
-                        Ajoutez vos documents
-                      </p>
+                      <p className="text-sm font-medium text-white">Ajoutez vos documents</p>
                       <p className="mt-2 text-sm leading-6 text-white/55">
                         Vous pouvez transmettre votre dossier maintenant ou compléter certains
                         documents plus tard. Chaque fichier ajouté accélère l’étude.
@@ -844,9 +749,7 @@ export default function DevisForm() {
                     </div>
 
                     <div className="md:col-span-2">
-                      <label className="mb-2 block text-sm font-medium text-white">
-                        Email
-                      </label>
+                      <label className="mb-2 block text-sm font-medium text-white">Email</label>
                       <input
                         type="email"
                         value={values.email}
@@ -970,8 +873,8 @@ export default function DevisForm() {
                         className="mt-1 h-4 w-4 rounded border-white/20 bg-transparent"
                       />
                       <span className="text-sm leading-6 text-white/65">
-                        J’accepte que mes données soient utilisées uniquement dans le cadre
-                        de ma demande d’étude gratuite.
+                        J’accepte que mes données soient utilisées uniquement dans le cadre de ma
+                        demande d’étude gratuite.
                       </span>
                     </label>
                   </div>
@@ -1036,6 +939,96 @@ export default function DevisForm() {
             )}
           </AnimatePresence>
         </div>
+
+        <aside className="rounded-[28px] border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm">
+          <div className="inline-flex items-center gap-2 rounded-full border border-orange-300/20 bg-orange-400/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.22em] text-orange-100">
+            <Sparkles className="h-3.5 w-3.5" />
+            Étude gratuite
+          </div>
+
+          <h2 className="mt-5 text-2xl font-semibold tracking-tight text-white md:text-3xl">
+            Préparez votre dossier en quelques minutes
+          </h2>
+
+          <p className="mt-3 text-sm leading-7 text-white/65 md:text-[15px]">
+            Plus votre dossier est complet, plus notre analyse sera rapide, précise et
+            personnalisée.
+          </p>
+
+          <div className="mt-6 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-2 rounded-full bg-[linear-gradient(90deg,#f59e0b,#fdba74,#fde68a)] transition-all duration-300"
+              style={{width: `${completion}%`}}
+            />
+          </div>
+
+          <div className="mt-2 flex items-center justify-between text-xs uppercase tracking-[0.18em] text-white/40">
+            <span>Progression</span>
+            <span>{Math.round(completion)}%</span>
+          </div>
+
+          <div className="mt-8 space-y-3">
+            {steps.map((item) => {
+              const Icon = item.icon;
+              const isActive = item.id === step;
+              const isDone = item.id < step;
+
+              return (
+                <div
+                  key={item.id}
+                  className={cn(
+                    "flex items-center gap-3 rounded-2xl border px-4 py-3 transition",
+                    isActive
+                      ? "border-orange-200/30 bg-white/[0.08]"
+                      : "border-white/8 bg-white/[0.03]",
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "flex h-10 w-10 items-center justify-center rounded-full border",
+                      isDone
+                        ? "border-emerald-300/20 bg-emerald-400/15 text-emerald-200"
+                        : isActive
+                          ? "border-orange-300/20 bg-orange-400/15 text-orange-100"
+                          : "border-white/10 bg-white/5 text-white/55",
+                    )}
+                  >
+                    {isDone ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-white">{item.title}</p>
+                    <p className="text-xs text-white/45">Étape {item.id}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-8 grid gap-3">
+            <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+              <div className="flex items-center gap-2 text-white">
+                <Lock className="h-4 w-4 text-orange-200" />
+                <p className="text-sm font-medium">Transmission sécurisée</p>
+              </div>
+              <p className="mt-2 text-sm leading-6 text-white/55">
+                Vos documents sont utilisés uniquement dans le cadre de l’étude de votre
+                demande.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+              <div className="flex items-center gap-2 text-white">
+                <CheckCircle2 className="h-4 w-4 text-emerald-200" />
+                <p className="text-sm font-medium">Documents reçus</p>
+              </div>
+              <p className="mt-2 text-sm leading-6 text-white/55">
+                {files.length} fichier{files.length > 1 ? "s" : ""} ajouté
+                {files.length > 1 ? "s" : ""} à votre dossier.
+              </p>
+            </div>
+          </div>
+        </aside>
       </div>
     </section>
   );
