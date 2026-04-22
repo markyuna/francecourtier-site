@@ -1,6 +1,5 @@
 import {setRequestLocale} from "next-intl/server";
 import HeroSection from "@/components/home/HeroSection";
-import TrustSection from "@/components/home/TrustSection";
 import PartnersCarousel from "@/components/home/partners-carousel";
 import ServicesSection from "@/components/home/ServicesSection";
 import ProcessSection from "@/components/home/ProcessSection";
@@ -20,11 +19,10 @@ export default async function HomePage({params}: Props) {
   return (
     <>
       <HeroSection />
-      <TrustSection />
-      <PartnersCarousel />
       <ServicesSection />
       <ProcessSection />
       <AdvantagesSection />
+      <PartnersCarousel />
       <TestimonialsSection />
       <FinalCtaSection />
     </>

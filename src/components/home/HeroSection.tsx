@@ -1,31 +1,92 @@
 "use client";
 
 import Image from "next/image";
-import {motion} from "framer-motion";
-import {ArrowRight, Phone, ShieldCheck, Star, Clock3} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  Phone,
+  ShieldCheck,
+  Star,
+  Clock3,
+} from "lucide-react";
 
 import Container from "@/components/layout/Container";
-import {Link} from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 
-const stats = [
-  {
-    icon: Star,
-    value: "90+",
-    label: "avis clients",
-  },
-  {
-    icon: Clock3,
-    value: "48h",
-    label: "pour une première étude",
-  },
-  {
-    icon: ShieldCheck,
-    value: "Sur mesure",
-    label: "accompagnement personnalisé",
-  },
-];
+type GoogleReviewsSummary = {
+  userRatingCount?: number;
+  rating?: number | null;
+};
+
+type StatItem = {
+  icon: typeof Star;
+  value: string;
+  label: string;
+};
 
 export default function HeroSection() {
+  const [reviewsCount, setReviewsCount] = useState<number | null>(null);
+  const [rating, setRating] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadGoogleSummary() {
+      try {
+        const response = await fetch("/api/google-reviews", {
+          method: "GET",
+          cache: "no-store",
+        });
+
+        const rawText = await response.text();
+        const data: GoogleReviewsSummary | null = rawText
+          ? (JSON.parse(rawText) as GoogleReviewsSummary)
+          : null;
+
+        if (!active || !response.ok || !data) return;
+
+        setReviewsCount(
+          typeof data.userRatingCount === "number" ? data.userRatingCount : null
+        );
+        setRating(typeof data.rating === "number" ? data.rating : null);
+      } catch {
+        if (!active) return;
+        setReviewsCount(null);
+        setRating(null);
+      }
+    }
+
+    loadGoogleSummary();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const stats = useMemo<StatItem[]>(
+    () => [
+      {
+        icon: Star,
+        value: reviewsCount ? `${reviewsCount}+` : "90+",
+        label: rating
+          ? `avis Google · ${rating.toFixed(1)}/5`
+          : "avis clients",
+      },
+      {
+        icon: Clock3,
+        value: "48h",
+        label: "pour une première étude",
+      },
+      {
+        icon: ShieldCheck,
+        value: "Sur mesure",
+        label: "accompagnement personnalisé",
+      },
+    ],
+    [reviewsCount, rating]
+  );
+
   return (
     <section className="relative overflow-hidden bg-[radial-gradient(circle_at_top,rgba(212,175,55,0.12),transparent_34%),linear-gradient(to_bottom,#fffdf9,#faf7f1)] py-20 md:py-28 lg:py-32">
       <div className="pointer-events-none absolute inset-0">
@@ -38,9 +99,9 @@ export default function HeroSection() {
       <Container className="relative z-10">
         <div className="grid items-center gap-14 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10 xl:gap-16">
           <motion.div
-            initial={{opacity: 0, y: 24}}
-            animate={{opacity: 1, y: 0}}
-            transition={{duration: 0.7, ease: "easeOut"}}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: "easeOut" }}
             className="max-w-3xl"
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-200/80 bg-white/75 px-4 py-2 text-sm text-neutral-700 shadow-[0_10px_30px_rgba(17,17,17,0.04)] backdrop-blur-md">
@@ -85,12 +146,15 @@ export default function HeroSection() {
             <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-neutral-600">
               <div className="flex items-center gap-2">
                 <Star size={16} className="text-amber-600" />
-                90+ avis clients
+                {reviewsCount ? `${reviewsCount}+ avis Google` : "90+ avis clients"}
+                {rating ? ` · ${rating.toFixed(1)}/5` : ""}
               </div>
+
               <div className="flex items-center gap-2">
                 <Clock3 size={16} className="text-amber-600" />
                 Réponse rapide
               </div>
+
               <div className="flex items-center gap-2">
                 <ShieldCheck size={16} className="text-amber-600" />
                 Accompagnement personnalisé
@@ -99,9 +163,9 @@ export default function HeroSection() {
           </motion.div>
 
           <motion.div
-            initial={{opacity: 0, x: 40}}
-            animate={{opacity: 1, x: 0}}
-            transition={{duration: 0.85, delay: 0.15, ease: "easeOut"}}
+            initial={{ opacity: 0, x: 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.85, delay: 0.15, ease: "easeOut" }}
             className="relative mx-auto w-full max-w-[600px] lg:mx-0"
           >
             <div className="pointer-events-none absolute -left-10 top-10 h-28 w-28 rounded-full bg-white/80 blur-2xl" />
@@ -156,15 +220,28 @@ export default function HeroSection() {
             </div>
 
             <div className="relative z-10 mt-12 grid gap-4 sm:grid-cols-3">
-              {stats.map(({icon: Icon, value, label}) => (
-                <div
+              {stats.map(({ icon: Icon, value, label }, index) => (
+                <motion.div
                   key={label}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.45,
+                    delay: 0.3 + index * 0.08,
+                    ease: "easeOut",
+                  }}
                   className="rounded-[1.5rem] border border-white/55 bg-white/70 p-4 shadow-[0_14px_35px_rgba(17,17,17,0.06)] backdrop-blur-xl"
                 >
                   <Icon size={18} className="text-amber-700" />
-                  <p className="mt-3 text-lg font-semibold text-neutral-950">{value}</p>
-                  <p className="mt-1 text-xs leading-5 text-neutral-500">{label}</p>
-                </div>
+
+                  <p className="mt-3 text-lg font-semibold text-neutral-950">
+                    {value}
+                  </p>
+
+                  <p className="mt-1 text-xs leading-5 text-neutral-500">
+                    {label}
+                  </p>
+                </motion.div>
               ))}
             </div>
           </motion.div>
