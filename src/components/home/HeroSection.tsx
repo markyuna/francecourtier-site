@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import {useEffect, useMemo, useRef, useState} from "react";
-import {animate, motion, useReducedMotion} from "framer-motion";
+import React, {useEffect, useMemo, useRef, useState} from "react";
+import {motion, useInView, useReducedMotion} from "framer-motion";
 import {
   ArrowRight,
   Phone,
@@ -43,6 +43,7 @@ type AnimatedCounterProps = {
   suffix?: string;
   decimals?: number;
   className?: string;
+  durationMs?: number;
 };
 
 function AnimatedCounter({
@@ -50,36 +51,68 @@ function AnimatedCounter({
   suffix = "",
   decimals = 0,
   className,
+  durationMs = 1400,
 }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement | null>(null);
-  const shouldReduceMotion = useReducedMotion();
+  const rafRef = useRef<number | null>(null);
+  const hasAnimatedRef = useRef(false);
+
+  const isInView = useInView(ref, {
+    once: true,
+    margin: "0px 0px -12% 0px",
+  });
 
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
 
-    if (shouldReduceMotion) {
-      node.textContent = `${value.toFixed(decimals)}${suffix}`;
+    const finalText = `${value.toFixed(decimals)}${suffix}`;
+
+    if (!isInView) {
+      node.textContent = `${(0).toFixed(decimals)}${suffix}`;
       return;
     }
 
-    const controls = animate(0, value, {
-      duration: 1.6,
-      ease: [0.22, 1, 0.36, 1],
-      onUpdate(latest) {
-        if (!ref.current) return;
-        ref.current.textContent = `${latest.toFixed(decimals)}${suffix}`;
-      },
-    });
+    if (hasAnimatedRef.current) {
+      node.textContent = finalText;
+      return;
+    }
+
+    let startTime: number | null = null;
+
+    const step = (timestamp: number) => {
+      if (startTime === null) {
+        startTime = timestamp;
+      }
+
+      const elapsed = timestamp - startTime;
+      const progress = Math.min(elapsed / durationMs, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+
+      const current = value * eased;
+      node.textContent = `${current.toFixed(decimals)}${suffix}`;
+
+      if (progress < 1) {
+        rafRef.current = window.requestAnimationFrame(step);
+      } else {
+        node.textContent = finalText;
+        hasAnimatedRef.current = true;
+      }
+    };
+
+    node.textContent = `${(0).toFixed(decimals)}${suffix}`;
+    rafRef.current = window.requestAnimationFrame(step);
 
     return () => {
-      controls.stop();
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
     };
-  }, [decimals, shouldReduceMotion, suffix, value]);
+  }, [decimals, durationMs, isInView, suffix, value]);
 
   return (
     <span ref={ref} className={className}>
-      {`${value.toFixed(decimals)}${suffix}`}
+      0{suffix}
     </span>
   );
 }
@@ -132,12 +165,12 @@ export default function HeroSection() {
     () => [
       {
         icon: Star,
-        value: (
-          <AnimatedCounter
-            value={reviewsCount ?? 90}
-            suffix="+"
-          />
-        ),
+        value:
+          reviewsCount !== null ? (
+            <AnimatedCounter value={reviewsCount} suffix="+" />
+          ) : (
+            "90+"
+          ),
         label: "avis Google",
         sublabel: rating ? `Note moyenne ${rating.toFixed(1)}/5` : undefined,
       },
@@ -259,7 +292,7 @@ export default function HeroSection() {
               <div className="flex items-center gap-2">
                 <Star size={16} className="text-amber-600" />
                 <span>
-                  {reviewsCount ? (
+                  {reviewsCount !== null ? (
                     <>
                       <AnimatedCounter value={reviewsCount} suffix="+" /> avis Google
                     </>
@@ -364,7 +397,7 @@ export default function HeroSection() {
                       alt="Conseillère France Courtier"
                       fill
                       priority
-                      quality={100}
+                      quality={75}
                       sizes="(max-width: 640px) 92vw, (max-width: 1024px) 78vw, (max-width: 1280px) 46vw, 640px"
                       className="object-cover object-[68%_center] [image-rendering:-webkit-optimize-contrast]"
                     />
