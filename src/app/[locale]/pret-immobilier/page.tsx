@@ -159,7 +159,7 @@ export default async function PretImmobilierPage({params}: Props) {
               <div className="relative overflow-hidden rounded-[2.5rem] shadow-[0_35px_90px_rgba(0,0,0,0.16)]">
                 <div className="relative aspect-[4/5]">
                   <Image
-                    src="https://francecourtier.fr/wp-content/uploads/2024/04/pretimmobilier.jpg"
+                    src="/images/pret/pret01.png"
                     alt="Prêt immobilier"
                     fill
                     className="object-cover transition-transform duration-700 hover:scale-[1.03]"
@@ -231,7 +231,7 @@ export default async function PretImmobilierPage({params}: Props) {
             <div className="group relative overflow-hidden rounded-[2.2rem] bg-[#111111] text-white shadow-[0_24px_70px_rgba(0,0,0,0.18)]">
               <div className="absolute inset-0">
                 <Image
-                  src="https://francecourtier.fr/wp-content/uploads/2020/06/hero_image_07.png"
+                  src="/images/rachat-credit/hero_image_07.png"
                   alt="Accompagnement prêt immobilier"
                   fill
                   className="object-cover opacity-72 transition-transform duration-700 group-hover:scale-[1.04]"

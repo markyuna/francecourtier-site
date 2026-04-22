@@ -1,9 +1,10 @@
-// src/app/[locale]/a-propos/page.tsx
-import { setRequestLocale } from "next-intl/server";
-import AboutPageClient from "@/components/about/AboutPageClient";
+import {setRequestLocale} from "next-intl/server";
+import AboutPageClient, {
+  type AboutPageContent,
+} from "@/components/about/AboutPageClient";
 
 type Props = {
-  params: Promise<{ locale: string }>;
+  params: Promise<{locale: string}>;
 };
 
 const content = {
@@ -61,9 +62,9 @@ const content = {
       },
     ],
     stats: [
-      { value: 100, suffix: "%", label: "Accompagnement personnalisé" },
-      { value: 3, suffix: "", label: "Expertises complémentaires" },
-      { value: 1, suffix: "", label: "Marché français maîtrisé" },
+      {value: 100, suffix: "%", label: "Accompagnement personnalisé"},
+      {value: 3, suffix: "", label: "Expertises complémentaires"},
+      {value: 1, suffix: "", label: "Marché français maîtrisé"},
     ],
     valuesTitle: "Pourquoi choisir France Courtier ?",
     values: [
@@ -131,9 +132,9 @@ const content = {
       },
     ],
     stats: [
-      { value: 100, suffix: "%", label: "Personalized support" },
-      { value: 3, suffix: "", label: "Core areas of expertise" },
-      { value: 1, suffix: "", label: "French market mastery" },
+      {value: 100, suffix: "%", label: "Personalized support"},
+      {value: 3, suffix: "", label: "Core areas of expertise"},
+      {value: 1, suffix: "", label: "French market mastery"},
     ],
     valuesTitle: "Why choose France Courtier?",
     values: [
@@ -201,9 +202,9 @@ const content = {
       },
     ],
     stats: [
-      { value: 100, suffix: "%", label: "Acompañamiento personalizado" },
-      { value: 3, suffix: "", label: "Áreas de especialización" },
-      { value: 1, suffix: "", label: "Mercado francés dominado" },
+      {value: 100, suffix: "%", label: "Acompañamiento personalizado"},
+      {value: 3, suffix: "", label: "Áreas de especialización"},
+      {value: 1, suffix: "", label: "Mercado francés dominado"},
     ],
     valuesTitle: "¿Por qué elegir France Courtier?",
     values: [
@@ -217,13 +218,13 @@ const content = {
       "Tanto si estás empezando como si ya estás listo para avanzar, estamos aquí para orientarte.",
     ctaButton: "Contactarnos",
   },
-} as const;
+} as const satisfies Record<string, AboutPageContent>;
 
-export default async function AboutPage({ params }: Props) {
-  const { locale } = await params;
+export default async function AboutPage({params}: Props) {
+  const {locale} = await params;
   setRequestLocale(locale);
 
-  const t = content[locale as keyof typeof content] ?? content.fr;
+  const pageContent = content[locale as keyof typeof content] ?? content.fr;
 
-  return <AboutPageClient locale={locale} content={t} />;
+  return <AboutPageClient locale={locale} content={pageContent} />;
 }

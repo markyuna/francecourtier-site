@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import {useEffect, useMemo, useState} from "react";
-import {motion, useReducedMotion} from "framer-motion";
+import {motion, useReducedMotion, useSpring} from "framer-motion";
 import {
   ArrowRight,
   Phone,
@@ -10,6 +10,7 @@ import {
   Star,
   Clock3,
   Sparkles,
+  BadgeCheck,
 } from "lucide-react";
 
 import Container from "@/components/layout/Container";
@@ -27,6 +28,8 @@ type StatItem = {
   value: string;
   label: string;
   sublabel?: string;
+  animatedNumber?: number | null;
+  suffix?: string;
 };
 
 function safeJsonParse<T>(value: string): T | null {
@@ -37,12 +40,52 @@ function safeJsonParse<T>(value: string): T | null {
   }
 }
 
+function useCountUp(target: number | null, duration = 1.8) {
+  const spring = useSpring(0, {
+    stiffness: 42,
+    damping: 18,
+    mass: 1.1,
+  });
+
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    if (target == null) {
+      setDisplay(0);
+      return;
+    }
+
+    spring.set(0);
+    spring.set(target);
+
+    const unsubscribe = spring.on("change", (latest) => {
+      setDisplay(Math.round(latest));
+    });
+
+    const timeout = window.setTimeout(() => {
+      spring.set(target);
+    }, duration * 100);
+
+    return () => {
+      unsubscribe();
+      window.clearTimeout(timeout);
+    };
+  }, [duration, spring, target]);
+
+  return display;
+}
+
 export default function HeroSection() {
   const [reviewsCount, setReviewsCount] = useState<number | null>(null);
   const [rating, setRating] = useState<number | null>(null);
   const [googleMapsUri, setGoogleMapsUri] = useState<string | null>(null);
 
   const shouldReduceMotion = useReducedMotion();
+
+  const animatedReviewsCount = useCountUp(reviewsCount ?? 90);
+  const animatedRatingValue = useCountUp(
+    rating ? Math.round(rating * 10) : 48
+  );
 
   useEffect(() => {
     let active = true;
@@ -85,9 +128,11 @@ export default function HeroSection() {
     () => [
       {
         icon: Star,
-        value: reviewsCount ? String(reviewsCount) : "90+",
+        value: reviewsCount ? `${animatedReviewsCount}+` : "90+",
         label: "avis Google",
         sublabel: rating ? `Note moyenne ${rating.toFixed(1)}/5` : undefined,
+        animatedNumber: reviewsCount ?? 90,
+        suffix: "+",
       },
       {
         icon: Clock3,
@@ -100,69 +145,86 @@ export default function HeroSection() {
         label: "accompagnement personnalisé",
       },
     ],
-    [reviewsCount, rating]
+    [animatedReviewsCount, rating, reviewsCount]
   );
 
   const fadeUp = {
     initial: {opacity: 0, y: 28},
     animate: {opacity: 1, y: 0},
-    transition: {duration: 0.75, ease: [0.22, 1, 0.36, 1] as const},
+    transition: {duration: 0.8, ease: [0.22, 1, 0.36, 1] as const},
   };
 
-  const fadeLeft = {
+  const fadeRight = {
     initial: {opacity: 0, x: 36},
     animate: {opacity: 1, x: 0},
-    transition: {duration: 0.9, delay: 0.1, ease: [0.22, 1, 0.36, 1] as const},
+    transition: {duration: 0.95, delay: 0.08, ease: [0.22, 1, 0.36, 1] as const},
   };
 
   return (
-    <section className="relative overflow-hidden bg-[linear-gradient(to_bottom,#ffffff_0%,#fdfaf4_48%,#f8f4ec_100%)] py-20 md:py-28 lg:py-32 xl:py-36">
+    <section className="relative overflow-hidden bg-[linear-gradient(180deg,#ffffff_0%,#fcf8f1_42%,#f5efe4_100%)] py-20 md:py-28 lg:py-32 xl:py-36">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(circle_at_50%_18%,rgba(214,179,92,0.22),transparent_42%)]" />
-        <div className="absolute left-[-7rem] top-32 h-[18rem] w-[18rem] rounded-full bg-white/90 blur-3xl" />
-        <div className="absolute right-[-3rem] top-24 h-[20rem] w-[20rem] rounded-full bg-amber-100/50 blur-3xl" />
-        <div className="absolute bottom-[-5rem] left-1/3 h-[16rem] w-[16rem] rounded-full bg-neutral-950/5 blur-3xl" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.55),transparent_16%,transparent_84%,rgba(255,255,255,0.45))]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(195,153,68,0.18),transparent_32%)]" />
+        <div className="absolute left-[-10rem] top-16 h-[26rem] w-[26rem] rounded-full bg-white/80 blur-3xl" />
+        <div className="absolute right-[-8rem] top-8 h-[26rem] w-[26rem] rounded-full bg-amber-100/60 blur-3xl" />
+        <div className="absolute bottom-[-9rem] left-1/2 h-[24rem] w-[24rem] -translate-x-1/2 rounded-full bg-black/5 blur-3xl" />
+        <motion.div
+          aria-hidden="true"
+          animate={
+            shouldReduceMotion
+              ? undefined
+              : {
+                  opacity: [0.3, 0.5, 0.3],
+                  scale: [1, 1.06, 1],
+                }
+          }
+          transition={{
+            duration: 10,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+          className="absolute inset-x-0 top-0 h-[38rem] bg-[radial-gradient(circle_at_50%_12%,rgba(255,255,255,0.95),transparent_45%)]"
+        />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.72),transparent_16%,transparent_84%,rgba(255,255,255,0.55))]" />
       </div>
 
       <Container className="relative z-10">
-        <div className="grid items-center gap-16 lg:grid-cols-[1.04fr_0.96fr] lg:gap-10 xl:gap-16">
+        <div className="grid items-center gap-14 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10 xl:gap-16">
           <motion.div {...fadeUp} className="max-w-3xl">
             <motion.div
-              initial={{opacity: 0, scale: 0.96}}
-              animate={{opacity: 1, scale: 1}}
-              transition={{duration: 0.6, delay: 0.05, ease: "easeOut"}}
-              className="inline-flex items-center gap-2.5 rounded-full border border-amber-200/80 bg-white/80 px-4 py-2.5 text-sm text-neutral-700 shadow-[0_10px_35px_rgba(15,23,42,0.05)] backdrop-blur-xl"
+              initial={{opacity: 0, y: 10, scale: 0.98}}
+              animate={{opacity: 1, y: 0, scale: 1}}
+              transition={{duration: 0.65, delay: 0.04, ease: "easeOut"}}
+              className="inline-flex items-center gap-2.5 rounded-full border border-amber-200/70 bg-white/75 px-4 py-2.5 text-sm text-neutral-700 shadow-[0_12px_35px_rgba(15,23,42,0.06)] backdrop-blur-xl"
             >
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-700">
                 <Sparkles size={12} />
               </span>
               <span>
-                Courtage en prêt immobilier, rachat de crédits et assurance
+                Courtage premium en prêt immobilier, rachat de crédits et assurance
                 emprunteur
               </span>
             </motion.div>
 
-            <h1 className="mt-7 text-[3.15rem] font-semibold leading-[0.94] tracking-[-0.055em] text-neutral-950 sm:text-[4.2rem] lg:text-[5rem] xl:text-[5.5rem]">
-              Donnez à votre financement
-              <span className="mt-2 block bg-[linear-gradient(135deg,#111111_0%,#5f534b_48%,#a45c2f_100%)] bg-clip-text text-transparent">
-                une stratégie plus claire,
+            <h1 className="mt-7 text-[3.2rem] font-semibold leading-[0.92] tracking-[-0.06em] text-neutral-950 sm:text-[4.3rem] lg:text-[5.15rem] xl:text-[5.7rem]">
+              Transformez votre
+              <span className="mt-2 block bg-[linear-gradient(135deg,#111111_0%,#4d433d_46%,#b06d35_100%)] bg-clip-text text-transparent">
+                financement en décision
               </span>
               <span className="block text-neutral-700">
-                plus fluide, plus avantageuse.
+                claire, élégante et maîtrisée.
               </span>
             </h1>
 
-            <p className="mt-7 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg md:leading-8">
-              France Courtier vous accompagne à chaque étape de votre projet
-              immobilier avec une approche humaine, rigoureuse et sur mesure pour
-              rechercher les meilleures conditions de financement.
+            <p className="mt-7 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg">
+              France Courtier vous accompagne avec exigence, réactivité et
+              précision pour structurer votre projet immobilier et négocier les
+              meilleures conditions selon votre profil.
             </p>
 
             <div className="mt-10 flex flex-col gap-4 sm:flex-row">
               <Link
                 href="/devis"
-                className="group inline-flex items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_18px_40px_rgba(17,17,17,0.14)] transition duration-300 hover:-translate-y-0.5 hover:bg-neutral-800"
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_18px_45px_rgba(17,17,17,0.16)] transition duration-300 hover:-translate-y-0.5 hover:bg-neutral-800"
               >
                 Obtenir mon étude gratuite
                 <ArrowRight
@@ -173,7 +235,7 @@ export default function HeroSection() {
 
               <a
                 href="tel:+33628906130"
-                className="group inline-flex items-center justify-center gap-2 rounded-full border border-black/10 bg-white/80 px-6 py-3.5 text-sm font-medium text-neutral-900 shadow-[0_10px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:border-black/20 hover:bg-white"
+                className="group inline-flex items-center justify-center gap-2 rounded-full border border-black/10 bg-white/70 px-6 py-3.5 text-sm font-medium text-neutral-900 shadow-[0_10px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:border-black/20 hover:bg-white"
               >
                 <Phone
                   size={16}
@@ -186,8 +248,10 @@ export default function HeroSection() {
             <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-neutral-600">
               <div className="flex items-center gap-2">
                 <Star size={16} className="text-amber-600" />
-                {reviewsCount ? `${reviewsCount} avis Google` : "90+ avis clients"}
-                {rating ? ` · ${rating.toFixed(1)}/5` : ""}
+                <span>
+                  {reviewsCount ? `${animatedReviewsCount}+ avis Google` : "90+ avis clients"}
+                  {rating ? ` · ${rating.toFixed(1)}/5` : ""}
+                </span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -220,8 +284,8 @@ export default function HeroSection() {
           </motion.div>
 
           <motion.div
-            {...fadeLeft}
-            className="relative mx-auto w-full max-w-[660px] lg:mx-0"
+            {...fadeRight}
+            className="relative mx-auto w-full max-w-[690px] lg:mx-0"
           >
             <motion.div
               aria-hidden="true"
@@ -229,16 +293,16 @@ export default function HeroSection() {
                 shouldReduceMotion
                   ? undefined
                   : {
-                      opacity: [0.55, 0.8, 0.55],
-                      scale: [1, 1.04, 1],
+                      opacity: [0.25, 0.45, 0.25],
+                      scale: [1, 1.05, 1],
                     }
               }
               transition={{
-                duration: 6.5,
+                duration: 6.8,
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
-              className="pointer-events-none absolute -right-8 top-10 h-56 w-56 rounded-full bg-amber-200/35 blur-3xl"
+              className="pointer-events-none absolute -right-10 top-8 h-64 w-64 rounded-full bg-amber-200/35 blur-3xl"
             />
 
             <motion.div
@@ -247,17 +311,17 @@ export default function HeroSection() {
                 shouldReduceMotion
                   ? undefined
                   : {
-                      opacity: [0.2, 0.35, 0.2],
-                      x: [0, 14, 0],
-                      y: [0, -8, 0],
+                      opacity: [0.16, 0.35, 0.16],
+                      x: [0, 16, 0],
+                      y: [0, -10, 0],
                     }
               }
               transition={{
-                duration: 7.5,
+                duration: 8,
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
-              className="pointer-events-none absolute -left-6 top-12 h-28 w-28 rounded-full bg-white blur-2xl"
+              className="pointer-events-none absolute -left-6 top-16 h-28 w-28 rounded-full bg-white blur-2xl"
             />
 
             <div className="relative isolate">
@@ -266,30 +330,30 @@ export default function HeroSection() {
                   shouldReduceMotion
                     ? undefined
                     : {
-                        y: [0, -8, 0],
+                        y: [0, -10, 0],
+                        rotate: [0, -0.6, 0],
                       }
                 }
                 transition={{
-                  duration: 5.8,
+                  duration: 6.5,
                   repeat: Infinity,
                   ease: "easeInOut",
                 }}
-                className="relative overflow-hidden rounded-[2.75rem] border border-white/60 bg-white/55 p-2 shadow-[0_30px_80px_rgba(17,17,17,0.12)] backdrop-blur-xl"
+                className="relative"
               >
-                <div className="relative overflow-hidden rounded-[2.2rem] bg-neutral-100">
-                  <div className="relative h-[520px] w-full sm:h-[580px] lg:h-[640px] xl:h-[680px]">
+                <div className="relative overflow-hidden rounded-[2.8rem] shadow-[0_34px_90px_rgba(17,17,17,0.16)]">
+                  <div className="relative h-[540px] w-full sm:h-[600px] lg:h-[650px] xl:h-[700px]">
                     <Image
                       src="/images/hero/courtier.png"
                       alt="Conseillère France Courtier"
                       fill
                       priority
                       quality={100}
-                      sizes="(max-width: 640px) 92vw, (max-width: 1024px) 78vw, (max-width: 1280px) 46vw, 620px"
+                      sizes="(max-width: 640px) 92vw, (max-width: 1024px) 78vw, (max-width: 1280px) 46vw, 640px"
                       className="object-cover object-[68%_center] [image-rendering:-webkit-optimize-contrast]"
                     />
 
-                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0.00)_20%,rgba(0,0,0,0.02)_72%,rgba(0,0,0,0.10)_100%)]" />
-                    <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/25" />
+                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.06)_0%,rgba(255,255,255,0.00)_26%,rgba(0,0,0,0.03)_72%,rgba(0,0,0,0.14)_100%)]" />
 
                     <motion.div
                       aria-hidden="true"
@@ -297,98 +361,125 @@ export default function HeroSection() {
                         shouldReduceMotion
                           ? undefined
                           : {
-                              x: ["-120%", "140%"],
+                              x: ["-120%", "135%"],
                             }
                       }
                       transition={{
-                        duration: 4.8,
+                        duration: 5.4,
                         repeat: Infinity,
-                        repeatDelay: 2.2,
+                        repeatDelay: 2.4,
                         ease: "easeInOut",
                       }}
-                      className="pointer-events-none absolute inset-y-0 w-[38%] skew-x-[-18deg] bg-[linear-gradient(to_right,transparent,rgba(255,255,255,0.22),transparent)] blur-xl"
+                      className="pointer-events-none absolute inset-y-0 w-[34%] skew-x-[-16deg] bg-[linear-gradient(to_right,transparent,rgba(255,255,255,0.20),transparent)] blur-xl"
                     />
                   </div>
                 </div>
 
-                <div className="pointer-events-none absolute inset-x-[10%] bottom-[-22px] h-14 rounded-full bg-black/12 blur-2xl" />
+                <div className="pointer-events-none absolute inset-x-[12%] bottom-[-24px] h-14 rounded-full bg-black/15 blur-2xl" />
               </motion.div>
 
               <motion.div
-                initial={{opacity: 0, y: 16}}
+                initial={{opacity: 0, y: 14}}
                 animate={{opacity: 1, y: 0}}
-                transition={{duration: 0.7, delay: 0.4, ease: "easeOut"}}
-                className="absolute -left-4 top-6 hidden sm:block"
+                transition={{duration: 0.7, delay: 0.35, ease: "easeOut"}}
+                className="absolute -left-4 top-7 hidden sm:block"
               >
-                <div className="rounded-[1.4rem] border border-white/70 bg-white/78 px-5 py-4 shadow-[0_18px_45px_rgba(17,17,17,0.08)] backdrop-blur-xl">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-neutral-500">
-                    Conseil
-                  </p>
-                  <p className="mt-1.5 text-sm font-semibold text-neutral-900">
-                    Clair & stratégique
-                  </p>
+                <div className="rounded-[1.35rem] border border-white/65 bg-white/75 px-5 py-4 shadow-[0_18px_45px_rgba(17,17,17,0.09)] backdrop-blur-xl">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                      <BadgeCheck size={15} />
+                    </span>
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-neutral-500">
+                        Conseil
+                      </p>
+                      <p className="mt-0.5 text-sm font-semibold text-neutral-900">
+                        Précis & stratégique
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </motion.div>
 
               <motion.div
                 initial={{opacity: 0, y: 16}}
                 animate={{opacity: 1, y: 0}}
-                transition={{duration: 0.7, delay: 0.52, ease: "easeOut"}}
-                className="absolute -bottom-5 left-5 right-5 sm:left-8 sm:right-8"
+                transition={{duration: 0.7, delay: 0.5, ease: "easeOut"}}
+                className="absolute -bottom-6 left-5 right-5 sm:left-8 sm:right-8"
               >
-                <div className="rounded-[1.65rem] border border-white/60 bg-white/76 p-5 shadow-[0_22px_55px_rgba(17,17,17,0.10)] backdrop-blur-xl">
+                <div className="rounded-[1.7rem] border border-white/60 bg-white/78 p-5 shadow-[0_22px_60px_rgba(17,17,17,0.10)] backdrop-blur-xl">
                   <p className="text-xs font-medium uppercase tracking-[0.16em] text-neutral-500">
                     Accompagnement
                   </p>
                   <p className="mt-2 text-sm font-semibold leading-6 text-neutral-900 sm:text-[15px]">
-                    Un suivi humain, réactif et structuré à chaque étape de votre
-                    projet.
+                    Un suivi humain, rapide et structuré pour avancer avec plus de
+                    sérénité à chaque étape.
                   </p>
                 </div>
               </motion.div>
             </div>
 
-            <div className="relative z-10 mt-14 grid gap-4 sm:grid-cols-3">
+            <div className="relative z-10 mt-16 grid gap-4 sm:grid-cols-3">
               {stats.map(({icon: Icon, value, label, sublabel}, index) => (
                 <motion.div
                   key={`${label}-${index}`}
                   initial={{opacity: 0, y: 18}}
                   animate={{opacity: 1, y: 0}}
                   transition={{
-                    duration: 0.5,
-                    delay: 0.35 + index * 0.08,
+                    duration: 0.55,
+                    delay: 0.34 + index * 0.08,
                     ease: [0.22, 1, 0.36, 1],
                   }}
                   whileHover={
                     shouldReduceMotion
                       ? undefined
                       : {
-                          y: -4,
-                          scale: 1.01,
+                          y: -6,
+                          scale: 1.015,
                         }
                   }
-                  className="rounded-[1.5rem] border border-white/60 bg-white/72 p-4 shadow-[0_16px_38px_rgba(17,17,17,0.06)] backdrop-blur-xl"
+                  className="group relative overflow-hidden rounded-[1.6rem] border border-white/60 bg-white/70 p-4 shadow-[0_16px_38px_rgba(17,17,17,0.07)] backdrop-blur-xl"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-100">
+                  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.22),transparent_45%,rgba(214,179,92,0.10))] opacity-0 transition duration-500 group-hover:opacity-100" />
+
+                  <div className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-100">
                     <Icon size={18} />
                   </div>
 
-                  <p className="mt-3 text-lg font-semibold text-neutral-950">
+                  <p className="relative mt-3 text-lg font-semibold text-neutral-950">
                     {value}
                   </p>
 
-                  <p className="mt-1 text-xs leading-5 text-neutral-500">
+                  <p className="relative mt-1 text-xs leading-5 text-neutral-500">
                     {label}
                   </p>
 
                   {sublabel ? (
-                    <p className="mt-1 text-[11px] leading-5 text-neutral-400">
+                    <p className="relative mt-1 text-[11px] leading-5 text-neutral-400">
                       {sublabel}
                     </p>
                   ) : null}
                 </motion.div>
               ))}
             </div>
+
+            {rating ? (
+              <motion.div
+                initial={{opacity: 0, scale: 0.96}}
+                animate={{opacity: 1, scale: 1}}
+                transition={{duration: 0.6, delay: 0.72}}
+                className="absolute -right-2 top-[46%] hidden xl:block"
+              >
+                <div className="rounded-[1.4rem] border border-white/60 bg-white/78 px-4 py-3 shadow-[0_16px_45px_rgba(17,17,17,0.09)] backdrop-blur-xl">
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+                    Satisfaction
+                  </p>
+                  <p className="mt-1 text-lg font-semibold text-neutral-950">
+                    {(animatedRatingValue / 10).toFixed(1)}/5
+                  </p>
+                </div>
+              </motion.div>
+            ) : null}
           </motion.div>
         </div>
       </Container>
