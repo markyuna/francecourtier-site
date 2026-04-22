@@ -1,31 +1,43 @@
+// src/components/layout/Navbar.tsx
 "use client";
 
 import Image from "next/image";
-import {useEffect, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import {AnimatePresence, motion} from "framer-motion";
-import {Menu, Phone, X} from "lucide-react";
+import {ChevronDown, Menu, Phone, X} from "lucide-react";
 
 import Container from "@/components/layout/Container";
 import {Link, usePathname} from "@/i18n/navigation";
 
-const navLinks = [
+const mainLinks = [
   {href: "/", label: "Accueil"},
   {href: "/a-propos", label: "À propos"},
+  {href: "/contact", label: "Contact"},
+];
+
+const serviceLinks = [
   {href: "/pret-immobilier", label: "Prêt immobilier"},
   {href: "/rachat-credit", label: "Rachat de crédit"},
-  {href: "/assurance-emprunteur", label: "Assurance"},
-  {href: "/contact", label: "Contact"},
+  {href: "/assurance-emprunteur", label: "Assurance emprunteur"},
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const [servicesOpen, setServicesOpen] = useState(false);
+
+  const isServicesActive = useMemo(
+    () => serviceLinks.some((link) => pathname === link.href),
+    [pathname],
+  );
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
 
     if (open) {
       document.body.style.overflow = "hidden";
+      setIsVisible(true);
     } else {
       document.body.style.overflow = "";
     }
@@ -35,12 +47,57 @@ export default function Navbar() {
     };
   }, [open]);
 
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+
+    function handleScroll() {
+      const currentScrollY = window.scrollY;
+
+      if (open) {
+        setIsVisible(true);
+        lastScrollY = currentScrollY;
+        return;
+      }
+
+      if (currentScrollY <= 24) {
+        setIsVisible(true);
+        lastScrollY = currentScrollY;
+        return;
+      }
+
+      const scrollDifference = Math.abs(currentScrollY - lastScrollY);
+
+      if (scrollDifference < 6) {
+        return;
+      }
+
+      if (currentScrollY > lastScrollY && currentScrollY > 120) {
+        setIsVisible(false);
+      } else {
+        setIsVisible(true);
+      }
+
+      lastScrollY = currentScrollY;
+    }
+
+    window.addEventListener("scroll", handleScroll, {passive: true});
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [open]);
+
   function closeMenu() {
     setOpen(false);
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-black/5 bg-white/78 backdrop-blur-2xl">
+    <motion.header
+      initial={{y: 0}}
+      animate={{y: isVisible ? 0 : "-110%"}}
+      transition={{duration: 0.28, ease: "easeOut"}}
+      className="sticky top-0 z-50 border-b border-black/5 bg-white/78 backdrop-blur-2xl"
+    >
       <Container className="flex h-20 items-center justify-between gap-4 lg:h-24">
         <Link
           href="/"
@@ -50,7 +107,7 @@ export default function Navbar() {
         >
           <div className="relative h-11 w-[164px] sm:h-12 sm:w-[180px] lg:h-14 lg:w-[210px]">
             <Image
-              src="/images/logos/fc.png"
+              src="/images/logos/logo.png"
               alt="France Courtier"
               fill
               priority
@@ -61,7 +118,7 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden xl:flex xl:items-center xl:gap-7">
-          {navLinks.map((link) => {
+          {mainLinks.slice(0, 2).map((link) => {
             const isActive = pathname === link.href;
 
             return (
@@ -73,19 +130,134 @@ export default function Navbar() {
                 <span className="relative z-10">{link.label}</span>
 
                 {isActive ? (
+                  <>
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      className="absolute inset-x-[-10px] inset-y-0 rounded-full bg-neutral-950/[0.045]"
+                      transition={{type: "spring", stiffness: 420, damping: 32}}
+                    />
+                    <motion.span
+                      layoutId="nav-active-line"
+                      className="absolute inset-x-1 -bottom-[7px] h-[2px] rounded-full bg-neutral-950"
+                      transition={{type: "spring", stiffness: 420, damping: 32}}
+                    />
+                  </>
+                ) : null}
+              </Link>
+            );
+          })}
+
+          <div
+            className="group relative"
+            onMouseEnter={() => setServicesOpen(true)}
+            onMouseLeave={() => setServicesOpen(false)}
+            onFocus={() => setServicesOpen(true)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setServicesOpen(false);
+              }
+            }}
+          >
+            <button
+              type="button"
+              className="relative inline-flex items-center gap-2 py-2 text-sm font-medium tracking-[0.01em] text-neutral-700 transition-colors duration-200 hover:text-neutral-950"
+              aria-expanded={servicesOpen}
+              aria-haspopup="menu"
+            >
+              <span className="relative z-10">Services</span>
+              <ChevronDown
+                size={16}
+                className={`relative z-10 transition-transform duration-200 ${
+                  servicesOpen ? "rotate-180" : ""
+                }`}
+              />
+
+              {isServicesActive ? (
+                <>
                   <motion.span
                     layoutId="nav-active-pill"
                     className="absolute inset-x-[-10px] inset-y-0 rounded-full bg-neutral-950/[0.045]"
                     transition={{type: "spring", stiffness: 420, damping: 32}}
                   />
-                ) : null}
-
-                {isActive ? (
                   <motion.span
                     layoutId="nav-active-line"
                     className="absolute inset-x-1 -bottom-[7px] h-[2px] rounded-full bg-neutral-950"
                     transition={{type: "spring", stiffness: 420, damping: 32}}
                   />
+                </>
+              ) : null}
+            </button>
+
+            <AnimatePresence>
+              {servicesOpen ? (
+                <motion.div
+                  initial={{opacity: 0, y: 10}}
+                  animate={{opacity: 1, y: 0}}
+                  exit={{opacity: 0, y: 10}}
+                  transition={{duration: 0.18, ease: "easeOut"}}
+                  className="absolute left-1/2 top-full z-50 mt-4 w-[280px] -translate-x-1/2"
+                >
+                  <div className="overflow-hidden rounded-[1.5rem] border border-black/5 bg-white/95 p-3 shadow-[0_24px_60px_rgba(17,17,17,0.12)] backdrop-blur-2xl">
+                    <div className="mb-2 px-3 pt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-400">
+                      Nos services
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      {serviceLinks.map((link) => {
+                        const isActive = pathname === link.href;
+
+                        return (
+                          <Link
+                            key={link.href}
+                            href={link.href}
+                            className={`flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium transition ${
+                              isActive
+                                ? "bg-neutral-950 text-white"
+                                : "text-neutral-800 hover:bg-neutral-50"
+                            }`}
+                          >
+                            <span>{link.label}</span>
+                            <span
+                              className={`text-xs ${
+                                isActive ? "text-white/70" : "text-neutral-400"
+                              }`}
+                            >
+                              →
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </div>
+
+          {mainLinks.slice(2).map((link) => {
+            const isActive = pathname === link.href;
+
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="relative py-2 text-sm font-medium tracking-[0.01em] text-neutral-700 transition-colors duration-200 hover:text-neutral-950"
+              >
+                <span className="relative z-10">{link.label}</span>
+
+                {isActive ? (
+                  <>
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      className="absolute inset-x-[-10px] inset-y-0 rounded-full bg-neutral-950/[0.045]"
+                      transition={{type: "spring", stiffness: 420, damping: 32}}
+                    />
+                    <motion.span
+                      layoutId="nav-active-line"
+                      className="absolute inset-x-1 -bottom-[7px] h-[2px] rounded-full bg-neutral-950"
+                      transition={{type: "spring", stiffness: 420, damping: 32}}
+                    />
+                  </>
                 ) : null}
               </Link>
             );
@@ -142,8 +314,8 @@ export default function Navbar() {
             >
               <Container className="py-6">
                 <div className="rounded-[1.75rem] border border-black/5 bg-white p-4 shadow-sm">
-                  <nav className="flex flex-col">
-                    {navLinks.map((link, index) => {
+                  <nav className="flex flex-col gap-1">
+                    {mainLinks.slice(0, 2).map((link, index) => {
                       const isActive = pathname === link.href;
 
                       return (
@@ -164,6 +336,66 @@ export default function Navbar() {
                             }`}
                           >
                             0{index + 1}
+                          </span>
+                        </Link>
+                      );
+                    })}
+
+                    <div className="mt-2 rounded-[1.5rem] border border-black/5 bg-neutral-50/70 p-2">
+                      <div className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-400">
+                        Services
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        {serviceLinks.map((link, index) => {
+                          const isActive = pathname === link.href;
+
+                          return (
+                            <Link
+                              key={link.href}
+                              href={link.href}
+                              onClick={closeMenu}
+                              className={`flex items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium transition ${
+                                isActive
+                                  ? "bg-neutral-950 text-white"
+                                  : "text-neutral-800 hover:bg-white"
+                              }`}
+                            >
+                              <span>{link.label}</span>
+                              <span
+                                className={`text-sm ${
+                                  isActive ? "text-white/70" : "text-neutral-400"
+                                }`}
+                              >
+                                0{index + 3}
+                              </span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {mainLinks.slice(2).map((link) => {
+                      const isActive = pathname === link.href;
+
+                      return (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          onClick={closeMenu}
+                          className={`mt-1 flex items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium transition ${
+                            isActive
+                              ? "bg-neutral-950 text-white"
+                              : "text-neutral-800 hover:bg-neutral-50"
+                          }`}
+                        >
+                          <span>{link.label}</span>
+                          <span
+                            className={`text-sm ${
+                              isActive ? "text-white/70" : "text-neutral-400"
+                            }`}
+                          >
+                            06
                           </span>
                         </Link>
                       );
@@ -193,6 +425,6 @@ export default function Navbar() {
           </>
         ) : null}
       </AnimatePresence>
-    </header>
+    </motion.header>
   );
 }
