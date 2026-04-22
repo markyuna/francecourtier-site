@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import {useEffect, useMemo, useState} from "react";
-import {motion, useReducedMotion, useSpring} from "framer-motion";
+import {useEffect, useMemo, useRef, useState} from "react";
+import {animate, motion, useReducedMotion} from "framer-motion";
 import {
   ArrowRight,
   Phone,
@@ -25,11 +25,9 @@ type GoogleReviewsSummary = {
 
 type StatItem = {
   icon: typeof Star;
-  value: string;
+  value: React.ReactNode;
   label: string;
   sublabel?: string;
-  animatedNumber?: number | null;
-  suffix?: string;
 };
 
 function safeJsonParse<T>(value: string): T | null {
@@ -40,39 +38,50 @@ function safeJsonParse<T>(value: string): T | null {
   }
 }
 
-function useCountUp(target: number | null, duration = 1.8) {
-  const spring = useSpring(0, {
-    stiffness: 42,
-    damping: 18,
-    mass: 1.1,
-  });
+type AnimatedCounterProps = {
+  value: number;
+  suffix?: string;
+  decimals?: number;
+  className?: string;
+};
 
-  const [display, setDisplay] = useState(0);
+function AnimatedCounter({
+  value,
+  suffix = "",
+  decimals = 0,
+  className,
+}: AnimatedCounterProps) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (target == null) {
-      setDisplay(0);
+    const node = ref.current;
+    if (!node) return;
+
+    if (shouldReduceMotion) {
+      node.textContent = `${value.toFixed(decimals)}${suffix}`;
       return;
     }
 
-    spring.set(0);
-    spring.set(target);
-
-    const unsubscribe = spring.on("change", (latest) => {
-      setDisplay(Math.round(latest));
+    const controls = animate(0, value, {
+      duration: 1.6,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate(latest) {
+        if (!ref.current) return;
+        ref.current.textContent = `${latest.toFixed(decimals)}${suffix}`;
+      },
     });
 
-    const timeout = window.setTimeout(() => {
-      spring.set(target);
-    }, duration * 100);
-
     return () => {
-      unsubscribe();
-      window.clearTimeout(timeout);
+      controls.stop();
     };
-  }, [duration, spring, target]);
+  }, [decimals, shouldReduceMotion, suffix, value]);
 
-  return display;
+  return (
+    <span ref={ref} className={className}>
+      {`${value.toFixed(decimals)}${suffix}`}
+    </span>
+  );
 }
 
 export default function HeroSection() {
@@ -81,11 +90,6 @@ export default function HeroSection() {
   const [googleMapsUri, setGoogleMapsUri] = useState<string | null>(null);
 
   const shouldReduceMotion = useReducedMotion();
-
-  const animatedReviewsCount = useCountUp(reviewsCount ?? 90);
-  const animatedRatingValue = useCountUp(
-    rating ? Math.round(rating * 10) : 48
-  );
 
   useEffect(() => {
     let active = true;
@@ -128,11 +132,14 @@ export default function HeroSection() {
     () => [
       {
         icon: Star,
-        value: reviewsCount ? `${animatedReviewsCount}+` : "90+",
+        value: (
+          <AnimatedCounter
+            value={reviewsCount ?? 90}
+            suffix="+"
+          />
+        ),
         label: "avis Google",
         sublabel: rating ? `Note moyenne ${rating.toFixed(1)}/5` : undefined,
-        animatedNumber: reviewsCount ?? 90,
-        suffix: "+",
       },
       {
         icon: Clock3,
@@ -145,7 +152,7 @@ export default function HeroSection() {
         label: "accompagnement personnalisé",
       },
     ],
-    [animatedReviewsCount, rating, reviewsCount]
+    [rating, reviewsCount]
   );
 
   const fadeUp = {
@@ -167,6 +174,7 @@ export default function HeroSection() {
         <div className="absolute left-[-10rem] top-16 h-[26rem] w-[26rem] rounded-full bg-white/80 blur-3xl" />
         <div className="absolute right-[-8rem] top-8 h-[26rem] w-[26rem] rounded-full bg-amber-100/60 blur-3xl" />
         <div className="absolute bottom-[-9rem] left-1/2 h-[24rem] w-[24rem] -translate-x-1/2 rounded-full bg-black/5 blur-3xl" />
+
         <motion.div
           aria-hidden="true"
           animate={
@@ -184,6 +192,7 @@ export default function HeroSection() {
           }}
           className="absolute inset-x-0 top-0 h-[38rem] bg-[radial-gradient(circle_at_50%_12%,rgba(255,255,255,0.95),transparent_45%)]"
         />
+
         <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.72),transparent_16%,transparent_84%,rgba(255,255,255,0.55))]" />
       </div>
 
@@ -199,6 +208,7 @@ export default function HeroSection() {
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-700">
                 <Sparkles size={12} />
               </span>
+
               <span>
                 Courtage premium en prêt immobilier, rachat de crédits et assurance
                 emprunteur
@@ -249,7 +259,13 @@ export default function HeroSection() {
               <div className="flex items-center gap-2">
                 <Star size={16} className="text-amber-600" />
                 <span>
-                  {reviewsCount ? `${animatedReviewsCount}+ avis Google` : "90+ avis clients"}
+                  {reviewsCount ? (
+                    <>
+                      <AnimatedCounter value={reviewsCount} suffix="+" /> avis Google
+                    </>
+                  ) : (
+                    "90+ avis clients"
+                  )}
                   {rating ? ` · ${rating.toFixed(1)}/5` : ""}
                 </span>
               </div>
@@ -389,6 +405,7 @@ export default function HeroSection() {
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 text-amber-700">
                       <BadgeCheck size={15} />
                     </span>
+
                     <div>
                       <p className="text-[11px] uppercase tracking-[0.16em] text-neutral-500">
                         Conseil
@@ -475,7 +492,7 @@ export default function HeroSection() {
                     Satisfaction
                   </p>
                   <p className="mt-1 text-lg font-semibold text-neutral-950">
-                    {(animatedRatingValue / 10).toFixed(1)}/5
+                    <AnimatedCounter value={rating} decimals={1} suffix="/5" />
                   </p>
                 </div>
               </motion.div>

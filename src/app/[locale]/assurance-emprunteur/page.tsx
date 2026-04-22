@@ -109,7 +109,7 @@ export default async function AssuranceEmprunteurPage({params}: Props) {
 
               <div className="mt-8 flex animate-[fadeUp_.9s_ease-out] flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/contact"
+                  href="/devis"
                   className="group inline-flex items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_18px_45px_rgba(10,10,10,0.18)] transition duration-300 hover:-translate-y-0.5 hover:bg-neutral-800"
                 >
                   Demander une étude
