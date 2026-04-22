@@ -83,7 +83,7 @@ export default async function AssuranceEmprunteurPage({params}: Props) {
 
       <section className="relative py-16 md:py-24 xl:py-28">
         <Container>
-          <div className="grid items-start gap-12 lg:grid-cols-[1.04fr_0.96fr] lg:gap-14 xl:gap-20">
+          <div className="grid items-start gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14 xl:gap-20">
             <div className="relative">
               <div className="inline-flex animate-[fadeIn_.6s_ease-out] items-center gap-2 rounded-full border border-orange-200/70 bg-white/85 px-4 py-2 text-sm font-medium text-orange-700 shadow-[0_14px_40px_rgba(251,146,60,0.10)] backdrop-blur-xl">
                 <Sparkles className="h-4 w-4" />
@@ -141,13 +141,13 @@ export default async function AssuranceEmprunteurPage({params}: Props) {
               </div>
             </div>
 
-            <div className="relative animate-[fadeLeft_.95s_ease-out]">
+            <div className="relative animate-[fadeLeft_.95s_ease-out] lg:pt-2">
               <div className="absolute -left-8 top-12 hidden h-24 w-24 rounded-full bg-orange-200/35 blur-2xl md:block" />
               <div className="absolute -right-8 bottom-10 hidden h-32 w-32 rounded-full bg-amber-200/35 blur-2xl md:block" />
 
-              <div className="relative rounded-[2rem] border border-white/70 bg-white/65 p-2 shadow-[0_34px_90px_rgba(15,23,42,0.12)] backdrop-blur-xl">
-                <div className="relative overflow-hidden rounded-[1.65rem] bg-neutral-100">
-                  <div className="relative h-[430px] w-full md:h-[580px]">
+              <div className="relative">
+                <div className="relative overflow-hidden rounded-[2.1rem] border border-white/80 bg-white shadow-[0_30px_90px_rgba(15,23,42,0.12)]">
+                  <div className="relative h-[420px] w-full md:h-[560px]">
                     <Image
                       src="/images/rachat-credit/assuranceimmobilier.png"
                       alt="Assurance emprunteur"
@@ -155,60 +155,55 @@ export default async function AssuranceEmprunteurPage({params}: Props) {
                       priority
                       quality={100}
                       sizes="(max-width: 768px) 100vw, (max-width: 1280px) 46vw, 620px"
-                      className="object-cover object-center transition duration-700 hover:scale-[1.02] [image-rendering:-webkit-optimize-contrast]"
+                      className="object-cover object-center [image-rendering:-webkit-optimize-contrast]"
                     />
-                    <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.02)_0%,rgba(0,0,0,0.06)_100%)]" />
+
+                    <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(10,10,10,0.04)_0%,rgba(10,10,10,0.10)_100%)]" />
                     <div className="absolute inset-0 ring-1 ring-inset ring-white/20" />
 
-                    <div className="absolute left-4 right-4 top-4 flex items-start justify-between gap-3">
-                      <div className="rounded-full border border-white/35 bg-black/20 px-4 py-2 text-xs font-medium text-white backdrop-blur-md">
-                        Accompagnement précis
+                    <div className="absolute left-4 right-4 top-4 z-20 flex flex-wrap items-start justify-between gap-3">
+                      
+                    </div>
+                  </div>
+                </div>
+
+                <div className="relative z-20 mx-3 -mt-8 sm:mx-6 md:mx-8 md:-mt-12">
+                  <div className="rounded-[1.75rem] border border-white/75 bg-white/92 p-5 text-neutral-900 shadow-[0_22px_60px_rgba(15,23,42,0.14)] backdrop-blur-xl md:p-6">
+                    <p className="text-xs font-medium uppercase tracking-[0.22em] text-neutral-400">
+                      France Courtier
+                    </p>
+
+                    <p className="mt-2 text-lg font-semibold leading-snug md:text-[1.45rem]">
+                      Une assurance emprunteur repensée avec plus de clarté,
+                      d’équilibre et de maîtrise budgétaire.
+                    </p>
+
+                    <div className="mt-5 flex items-start gap-3 rounded-[1.35rem] border border-orange-100 bg-orange-50/80 p-4">
+                      <div className="rounded-xl bg-white p-2 text-orange-500 shadow-sm ring-1 ring-orange-100">
+                        <ShieldCheck className="h-4 w-4" />
                       </div>
 
-                      <div className="rounded-full border border-white/35 bg-white/15 px-4 py-2 text-xs font-medium text-white backdrop-blur-md">
-                        Solution sur mesure
+                      <div>
+                        <p className="text-sm font-semibold text-neutral-950">
+                          Garanties conservées
+                        </p>
+                        <p className="mt-1 text-sm leading-6 text-neutral-600">
+                          Des solutions adaptées avec un niveau de protection
+                          cohérent avec votre contrat initial.
+                        </p>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="relative z-10 mx-4 -mt-10 md:mx-8">
-                <div className="rounded-[1.75rem] border border-white/70 bg-white/82 p-5 text-neutral-900 shadow-[0_22px_60px_rgba(15,23,42,0.14)] backdrop-blur-xl md:p-6">
-                  <p className="text-xs font-medium uppercase tracking-[0.22em] text-neutral-400">
-                    France Courtier
+                <div className="absolute -left-4 top-10 z-30 hidden rounded-[1.4rem] border border-white/80 bg-white/95 px-5 py-4 shadow-[0_18px_45px_rgba(15,23,42,0.10)] backdrop-blur-xl lg:block">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+                    Conseil
                   </p>
-
-                  <p className="mt-2 text-lg font-semibold leading-snug md:text-[1.45rem]">
-                    Une assurance emprunteur repensée avec plus de clarté,
-                    d’équilibre et de maîtrise budgétaire.
+                  <p className="mt-1.5 text-sm font-semibold text-neutral-900">
+                    Lisible & rassurant
                   </p>
-
-                  <div className="mt-5 flex items-start gap-3 rounded-[1.35rem] border border-orange-100 bg-orange-50/70 p-4">
-                    <div className="rounded-xl bg-white p-2 text-orange-500 shadow-sm ring-1 ring-orange-100">
-                      <ShieldCheck className="h-4 w-4" />
-                    </div>
-
-                    <div>
-                      <p className="text-sm font-semibold text-neutral-950">
-                        Garanties conservées
-                      </p>
-                      <p className="mt-1 text-sm leading-6 text-neutral-600">
-                        Des solutions adaptées avec un niveau de protection
-                        cohérent avec votre contrat initial.
-                      </p>
-                    </div>
-                  </div>
                 </div>
-              </div>
-
-              <div className="absolute -left-4 top-10 hidden rounded-[1.4rem] border border-white/70 bg-white/78 px-5 py-4 shadow-[0_18px_45px_rgba(15,23,42,0.08)] backdrop-blur-xl lg:block">
-                <p className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">
-                  Conseil
-                </p>
-                <p className="mt-1.5 text-sm font-semibold text-neutral-900">
-                  Lisible & rassurant
-                </p>
               </div>
             </div>
           </div>
@@ -269,7 +264,7 @@ export default async function AssuranceEmprunteurPage({params}: Props) {
                     fill
                     quality={100}
                     sizes="(max-width: 768px) 100vw, 40vw"
-                    className="object-cover transition duration-700 hover:scale-[1.03] [image-rendering:-webkit-optimize-contrast]"
+                    className="object-cover [image-rendering:-webkit-optimize-contrast]"
                   />
                   <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.03)_0%,rgba(10,10,10,0.12)_100%)]" />
                 </div>
