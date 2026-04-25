@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# France Courtier
 
-## Getting Started
+Premium digital platform for a mortgage brokerage and financial advisory business.
 
-First, run the development server:
+## 🌐 Live Website
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+https://francecourtier-site.vercel.app
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## ✨ Concept
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+France Courtier is a modern, elegant and conversion-focused website designed to present financial services with clarity, trust and a premium user experience.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The platform helps users discover brokerage services, understand the process, and submit a quote request through a guided digital workflow.
 
-## Learn More
+## 💼 Services
 
-To learn more about Next.js, take a look at the following resources:
+- Mortgage loan brokerage
+- Credit refinancing
+- Borrower insurance
+- Personalized financial guidance
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 🚀 Features
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Premium responsive interface
+- Multi-page service presentation
+- Guided quote request workflow
+- Secure document upload experience
+- Admin dashboard for quote requests
+- Google reviews integration
+- Smooth animations and modern UX patterns
 
-## Deploy on Vercel
+## 🛠️ Tech Stack
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Next.js
+- TypeScript
+- Tailwind CSS
+- Supabase
+- Framer Motion
+- Google Places API
+- Vercel
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 🔐 Security Note
+
+Environment variables, API keys and backend credentials are not included in this repository for security reasons.
+
+Required local environment variables are documented in `.env.example`.
+
+## 📸 Preview
+
+<p align="center">
+  <img src="./public/screenshots/mockup.png" width="750" />
+</p>
+
+## 🧩 Pages
+
+- Home
+- About
+- Mortgage loan
+- Credit refinancing
+- Borrower insurance
+- Contact
+- Quote request
+- Admin dashboard
+
+## 📁 Environment Variables
+
+Create a `.env.local` file based on `.env.example`:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+GOOGLE_MAPS_API_KEY=
+GOOGLE_PLACE_ID=
