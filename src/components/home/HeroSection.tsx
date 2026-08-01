@@ -13,8 +13,9 @@ import {
   BadgeCheck,
 } from "lucide-react";
 
+import Link from "next/link";
+
 import Container from "@/components/layout/Container";
-import {Link} from "@/i18n/navigation";
 
 type GoogleReviewsSummary = {
   ok?: boolean;

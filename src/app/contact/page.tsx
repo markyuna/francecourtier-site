@@ -1,4 +1,3 @@
-import {setRequestLocale} from "next-intl/server";
 import {
   ArrowRight,
   Mail,
@@ -10,10 +9,6 @@ import {
 
 import ContactForm from "@/components/contact/ContactForm";
 import Container from "@/components/layout/Container";
-
-type Props = {
-  params: Promise<{locale: string}>;
-};
 
 const contactDetails = [
   {
@@ -42,10 +37,7 @@ const highlights = [
   "Solutions sur mesure selon votre projet",
 ];
 
-export default async function ContactPage({params}: Props) {
-  const {locale} = await params;
-  setRequestLocale(locale);
-
+export default function ContactPage() {
   return (
     <main className="relative overflow-hidden bg-[linear-gradient(180deg,#fffaf7_0%,#fff6ef_42%,#ffffff_100%)] py-16 md:py-24">
       {/* BACKGROUND GLOW */}

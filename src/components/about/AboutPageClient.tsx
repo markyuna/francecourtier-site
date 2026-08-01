@@ -64,7 +64,6 @@ export type AboutPageContent = {
 };
 
 type Props = {
-  locale: string;
   content: AboutPageContent;
 };
 
@@ -253,7 +252,7 @@ function PremiumCard({
   );
 }
 
-export default function AboutPageClient({locale, content: t}: Props) {
+export default function AboutPageClient({content: t}: Props) {
   const shouldReduceMotion = useReducedMotion();
 
   const quickStats = useMemo(
@@ -585,7 +584,7 @@ export default function AboutPageClient({locale, content: t}: Props) {
                 <motion.a
                   whileHover={shouldReduceMotion ? undefined : {y: -2}}
                   whileTap={shouldReduceMotion ? undefined : {scale: 0.98}}
-                  href={`/${locale}/contact`}
+                  href="/contact"
                   className="group/cta mt-8 inline-flex items-center gap-3 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_14px_30px_rgba(17,17,17,0.18)] transition-all duration-300 hover:shadow-[0_18px_36px_rgba(17,17,17,0.24)]"
                 >
                   <span>{t.ctaButton}</span>

@@ -2,12 +2,13 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import {usePathname} from "next/navigation";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {AnimatePresence, motion} from "framer-motion";
 import {ChevronDown, Menu, Phone, X} from "lucide-react";
 
 import Container from "@/components/layout/Container";
-import {Link, usePathname} from "@/i18n/navigation";
 
 const mainLinks = [
   {href: "/", label: "Accueil"},

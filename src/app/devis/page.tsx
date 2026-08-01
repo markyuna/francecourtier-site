@@ -1,18 +1,7 @@
-// src/app/[locale]/devis/page.tsx
-import {setRequestLocale} from "next-intl/server";
-
 import Container from "@/components/layout/Container";
 import DevisForm from "@/components/devis/DevisForm";
 
-type Props = {
-  params: Promise<{locale: string}>;
-};
-
-export default async function DevisPage({params}: Props) {
-  const {locale} = await params;
-
-  setRequestLocale(locale);
-
+export default function DevisPage() {
   return (
     <main className="bg-[linear-gradient(to_bottom,#fffaf5,#fff7f1,#ffffff)] py-10 md:py-14">
       <Container>

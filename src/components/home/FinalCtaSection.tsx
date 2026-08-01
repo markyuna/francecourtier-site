@@ -1,5 +1,6 @@
+import Link from "next/link";
+
 import Container from "@/components/layout/Container";
-import {Link} from "@/i18n/navigation";
 
 export default function FinalCtaSection() {
   return (

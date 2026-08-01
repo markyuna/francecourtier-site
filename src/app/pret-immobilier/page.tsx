@@ -1,7 +1,5 @@
-// src/app/[locale]/pret-immobilier/page.tsx
 import Image from "next/image";
 import Link from "next/link";
-import {setRequestLocale} from "next-intl/server";
 import {
   ArrowRight,
   BadgeCheck,
@@ -14,10 +12,6 @@ import {
 } from "lucide-react";
 
 import Container from "@/components/layout/Container";
-
-type Props = {
-  params: Promise<{locale: string}>;
-};
 
 const advantages = [
   {
@@ -88,10 +82,7 @@ const quickStats = [
   },
 ];
 
-export default async function PretImmobilierPage({params}: Props) {
-  const {locale} = await params;
-  setRequestLocale(locale);
-
+export default function PretImmobilierPage() {
   return (
     <main className="relative overflow-hidden bg-[#f8f5ef] text-neutral-900">
       <div className="pointer-events-none absolute inset-0">
@@ -122,7 +113,7 @@ export default async function PretImmobilierPage({params}: Props) {
 
               <div className="mt-8 flex flex-col gap-4 sm:flex-row animate-[fadeUp_1.15s_ease-out]">
                 <Link
-                  href={`/${locale}/contact`}
+                  href="/contact"
                   className="group inline-flex items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_16px_40px_rgba(17,17,17,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-neutral-800 hover:shadow-[0_20px_46px_rgba(17,17,17,0.22)]"
                 >
                   Plus d&apos;informations
@@ -362,7 +353,7 @@ export default async function PretImmobilierPage({params}: Props) {
               </div>
 
               <Link
-                href={`/${locale}/contact`}
+                href="/contact"
                 className="group inline-flex items-center justify-center gap-2 self-start rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_16px_40px_rgba(17,17,17,0.16)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-neutral-800"
               >
                 Nous contacter

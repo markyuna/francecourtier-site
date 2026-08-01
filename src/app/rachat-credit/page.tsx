@@ -1,5 +1,5 @@
 import Image from "next/image";
-import {setRequestLocale} from "next-intl/server";
+import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
@@ -11,12 +11,6 @@ import {
   CheckCircle2,
   LucideIcon,
 } from "lucide-react";
-
-import {Link} from "@/i18n/navigation";
-
-type Props = {
-  params: Promise<{locale: string}>;
-};
 
 const benefits = [
   {
@@ -127,10 +121,7 @@ function SectionBadge({
   );
 }
 
-export default async function RachatCreditPage({params}: Props) {
-  const {locale} = await params;
-  setRequestLocale(locale);
-
+export default function RachatCreditPage() {
   return (
     <main className="relative overflow-hidden bg-[#faf7f1] text-neutral-900">
       <div className="pointer-events-none absolute inset-0">

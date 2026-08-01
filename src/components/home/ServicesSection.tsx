@@ -1,10 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import {motion} from "framer-motion";
 import {ArrowRight, Building2, ShieldCheck, Wallet} from "lucide-react";
 
 import Container from "@/components/layout/Container";
-import {Link} from "@/i18n/navigation";
 
 const services = [
   {

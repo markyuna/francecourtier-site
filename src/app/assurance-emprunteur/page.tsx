@@ -1,5 +1,4 @@
 import Image from "next/image";
-import {setRequestLocale} from "next-intl/server";
 import {
   ArrowRight,
   BadgeCheck,
@@ -12,12 +11,9 @@ import {
   Zap,
 } from "lucide-react";
 
-import Container from "@/components/layout/Container";
-import {Link} from "@/i18n/navigation";
+import Link from "next/link";
 
-type Props = {
-  params: Promise<{locale: string}>;
-};
+import Container from "@/components/layout/Container";
 
 const advantages = [
   {
@@ -68,10 +64,7 @@ const metrics = [
   },
 ];
 
-export default async function AssuranceEmprunteurPage({params}: Props) {
-  const {locale} = await params;
-  setRequestLocale(locale);
-
+export default function AssuranceEmprunteurPage() {
   return (
     <main className="relative overflow-hidden bg-[linear-gradient(180deg,#fffdf9_0%,#fdf8f1_18%,#ffffff_52%,#fffaf5_100%)] text-neutral-950">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">

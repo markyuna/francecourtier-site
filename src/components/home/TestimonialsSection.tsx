@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Quote, Star } from "lucide-react";
-import { useLocale } from "next-intl";
 
 import Container from "@/components/layout/Container";
 
@@ -26,48 +25,18 @@ type ReviewsResponse = {
 };
 
 const copy = {
-  fr: {
-    eyebrow: "Testimonials",
-    title: "Quelques avis clients",
-    subtitle:
-      "Des retours authentiques publiés sur Google pour refléter la qualité de notre accompagnement.",
-    companyFallback:
-      "Courtier en prêts immobiliers, regroupement de crédits et assurance emprunteur",
-    cta: "Voir tous les avis",
-    loading: "Chargement des avis...",
-    emptyTitle: "Les avis seront bientôt affichés ici",
-    emptyText:
-      "Nous préparons actuellement l’intégration des avis Google sur cette section.",
-    countSuffix: "avis Google",
-  },
-  en: {
-    eyebrow: "Testimonials",
-    title: "What our clients say",
-    subtitle:
-      "Authentic Google reviews that reflect the quality of our support and guidance.",
-    companyFallback:
-      "Mortgage brokerage, loan consolidation and borrower insurance",
-    cta: "See all reviews",
-    loading: "Loading reviews...",
-    emptyTitle: "Reviews will appear here soon",
-    emptyText:
-      "We are currently preparing the Google reviews integration for this section.",
-    countSuffix: "Google reviews",
-  },
-  es: {
-    eyebrow: "Testimonios",
-    title: "Algunas opiniones de clientes",
-    subtitle:
-      "Reseñas auténticas publicadas en Google para reflejar la calidad de nuestro acompañamiento.",
-    companyFallback:
-      "Corretaje hipotecario, reunificación de créditos y seguro del prestatario",
-    cta: "Ver todas las reseñas",
-    loading: "Cargando reseñas...",
-    emptyTitle: "Las reseñas aparecerán aquí pronto",
-    emptyText:
-      "Estamos preparando la integración de reseñas de Google para esta sección.",
-    countSuffix: "reseñas de Google",
-  },
+  eyebrow: "Testimonials",
+  title: "Quelques avis clients",
+  subtitle:
+    "Des retours authentiques publiés sur Google pour refléter la qualité de notre accompagnement.",
+  companyFallback:
+    "Courtier en prêts immobiliers, regroupement de crédits et assurance emprunteur",
+  cta: "Voir tous les avis",
+  loading: "Chargement des avis...",
+  emptyTitle: "Les avis seront bientôt affichés ici",
+  emptyText:
+    "Nous préparons actuellement l’intégration des avis Google sur cette section.",
+  countSuffix: "avis Google",
 } as const;
 
 function Stars({ value }: { value: number }) {
@@ -109,8 +78,7 @@ function ReviewSkeletonCard() {
 }
 
 export default function TestimonialsSection() {
-  const locale = useLocale() as keyof typeof copy;
-  const t = copy[locale] ?? copy.fr;
+  const t = copy;
 
   const [data, setData] = useState<ReviewsResponse | null>(null);
   const [loading, setLoading] = useState(true);
