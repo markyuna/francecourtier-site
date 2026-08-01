@@ -29,24 +29,23 @@ There is no test runner configured in this project.
 
 ### Two separate app trees under `src/app/`
 
-- `src/app/{page.tsx, a-propos/, pret-immobilier/, rachat-credit/, assurance-emprunteur/, contact/, devis/}` — the public marketing site. The root `src/app/layout.tsx` sets global metadata and wraps every page in `Navbar`/`Footer`.
-- `src/app/admin/...` — the admin dashboard, with its own standalone layout (no `Navbar`/`Footer`). `admin/(protected)/devis` is a route group holding the quote-requests dashboard; despite the folder name there is currently no auth/session check enforced in code — don't assume `(protected)` implies a proxy/middleware guard exists.
+- `src/app/(site)/...` — the public marketing site (`page.tsx`, `a-propos/`, `pret-immobilier/`, `rachat-credit/`, `assurance-emprunteur/`, `contact/`, `devis/`), route-grouped so its `layout.tsx` (which renders `Navbar`/`Footer`) doesn't leak into `/admin`. The true root `src/app/layout.tsx` only sets global metadata and the bare `<html>/<body>`.
+- `src/app/admin/...` — the admin dashboard, sitting outside `(site)` so it renders with no `Navbar`/`Footer`. `admin/(protected)/devis` is a route group holding the quote-requests dashboard; despite the folder name there is currently no auth/session check enforced in code — don't assume `(protected)` implies a proxy/middleware guard exists. When adding routes, double-check which tree they belong in — a page dropped directly under `src/app/` instead of `src/app/(site)/` silently skips the public layout.
 
 ### Data flow
 
 - `src/lib/supabase.ts` exports a single `supabaseAdmin` client built with the **service role key** — it has no RLS restriction and is safe to use server-side only (API routes, server components). Never import it into client components.
 - Quote requests (`devis`) are submitted via `POST /api/devis` (`src/app/api/devis/route.ts`): parses `FormData`, inserts into the `devis_requests` table, uploads any attached files to the `devis-documents` Supabase Storage bucket under `devis/{devisId}/...`, then inserts rows into `devis_request_files`. Types for the shape of a devis + its files live in `src/types/devis.ts`.
 - The admin dashboard (`src/app/admin/(protected)/devis/page.tsx`) reads directly from Supabase server-side (`export const dynamic = "force-dynamic"`) and generates 30-minute signed URLs for each file via `supabaseAdmin.storage.from("devis-documents").createSignedUrl(...)`.
-- `POST /api/contact` sends email via Resend (`RESEND_API_KEY`), manually HTML-escaping user input before interpolating into the email body — follow the same `escapeHtml` pattern if adding new email templates.
-- `GET /api/google-reviews` proxies the Google Places API (`GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`) and reshapes the response into a smaller `GoogleReviewsApiResponse`; consumed client-side by `src/hooks/useGoogleReviews.ts`.
-- `src/app/api/leads/route.ts` is currently a stub (`POST` returns `{success: true}` and does nothing else).
+- `POST /api/contact` sends email via Resend (`RESEND_API_KEY`), constructing its own `Resend` client inline and manually HTML-escaping user input before interpolating into the email body — follow the same `escapeHtml` pattern if adding new email templates.
+- `GET /api/google-reviews` proxies the Google Places API (`GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`) and reshapes the response into a smaller `GoogleReviewsApiResponse`; consumed client-side by `TestimonialsSection` on the home page.
 
 ### Required environment variables
 
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`, and `RESEND_API_KEY` (used but not listed in README) go in `.env.local`. There is no committed `.env.example`.
+`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`, `RESEND_API_KEY` — see `.env.example`, copy to `.env.local`.
 
 ### UI conventions
 
-- Reusable primitives live in `src/components/ui/` (Button, Card, Input, Textarea, Badge, SectionHeading); page-specific sections live under `src/components/{home,about,contact,devis,admin}/`.
-- `cn()` in `src/lib/utils.ts` is a plain classname joiner (`clsx`/`tailwind-merge` are dependencies but `cn` itself doesn't currently use them — check before assuming merge/dedupe behavior).
+- No shared `ui/` primitives — forms (`ContactForm`, `DevisForm`) use plain `<input>`/`<textarea>`/`<button>` styled inline with Tailwind, not a component library. Page-specific sections live under `src/components/{home,about,contact,devis,admin}/`.
+- `cn()` in `src/lib/utils.ts` is a plain classname joiner (filter + join) — there's no `clsx`/`tailwind-merge` conflict resolution, so don't assume class-merge/dedupe behavior.
 - Path alias `@/*` maps to `src/*` (see `tsconfig.json`).

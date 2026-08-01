@@ -37,7 +37,7 @@ export default function AdminPage() {
         </motion.div>
 
         {/* Cards */}
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 md:max-w-md">
           {/* Devis Card */}
           <motion.div
             whileHover={{y: -4}}
@@ -71,8 +71,6 @@ export default function AdminPage() {
               </div>
             </Link>
           </motion.div>
-
-      
         </div>
       </div>
     </main>

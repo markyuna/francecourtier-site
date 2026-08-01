@@ -1,9 +1,6 @@
 import type {Metadata} from "next";
 import "./globals.css";
 
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-
 export const metadata: Metadata = {
   metadataBase: new URL("https://francecourtier.fr"),
   title: {
@@ -21,13 +18,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" suppressHydrationWarning>
-      <body>
-        <div className="min-h-screen bg-white text-neutral-950">
-          <Navbar />
-          <main>{children}</main>
-          <Footer />
-        </div>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
