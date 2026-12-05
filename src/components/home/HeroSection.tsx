@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 
 import Container from "@/components/layout/Container";
+import WordReveal from "@/components/home/WordReveal";
 
 type GoogleReviewsSummary = {
   ok?: boolean;
@@ -162,6 +163,12 @@ export default function HeroSection() {
     };
   }, []);
 
+  const statAccents = [
+    "from-amber-400 to-orange-500",
+    "from-emerald-400 to-teal-500",
+    "from-sky-400 to-indigo-500",
+  ];
+
   const stats = useMemo<StatItem[]>(
     () => [
       {
@@ -206,7 +213,9 @@ export default function HeroSection() {
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(195,153,68,0.18),transparent_32%)]" />
         <div className="absolute left-[-10rem] top-16 h-[26rem] w-[26rem] rounded-full bg-white/80 blur-3xl" />
-        <div className="absolute right-[-8rem] top-8 h-[26rem] w-[26rem] rounded-full bg-amber-100/60 blur-3xl" />
+        <div className="animate-float-slow absolute right-[-8rem] top-8 h-[26rem] w-[26rem] rounded-full bg-amber-200/60 blur-3xl" />
+        <div className="animate-float-slower absolute left-1/3 top-1/2 h-72 w-72 rounded-full bg-rose-200/35 blur-3xl" />
+        <div className="animate-float-slow absolute bottom-10 right-1/4 h-64 w-64 rounded-full bg-sky-200/30 blur-3xl" />
         <div className="absolute bottom-[-9rem] left-1/2 h-[24rem] w-[24rem] -translate-x-1/2 rounded-full bg-black/5 blur-3xl" />
 
         <motion.div
@@ -250,12 +259,16 @@ export default function HeroSection() {
             </motion.div>
 
             <h1 className="mt-7 text-[3.2rem] font-semibold leading-[0.92] tracking-[-0.06em] text-neutral-950 sm:text-[4.3rem] lg:text-[5.15rem] xl:text-[5.7rem]">
-              Transformez votre
-              <span className="mt-2 block bg-[linear-gradient(135deg,#111111_0%,#4d433d_46%,#b06d35_100%)] bg-clip-text text-transparent">
-                financement en décision
+              <WordReveal text="Transformez votre" />
+              <span className="mt-2 block">
+                <WordReveal
+                  text="financement en décision"
+                  className="text-gradient-animated"
+                  delay={0.2}
+                />
               </span>
               <span className="block text-neutral-700">
-                claire, élégante et maîtrisée.
+                <WordReveal text="claire, élégante et maîtrisée." delay={0.5} />
               </span>
             </h1>
 
@@ -268,7 +281,7 @@ export default function HeroSection() {
             <div className="mt-10 flex flex-col gap-4 sm:flex-row">
               <Link
                 href="/devis"
-                className="group inline-flex items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_18px_45px_rgba(17,17,17,0.16)] transition duration-300 hover:-translate-y-0.5 hover:bg-neutral-800"
+                className="btn-shine group inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-neutral-950 via-neutral-800 to-amber-800 px-7 py-3.5 text-sm font-semibold text-white shadow-[0_18px_45px_rgba(180,83,9,0.28)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_22px_55px_rgba(180,83,9,0.38)]"
               >
                 Obtenir mon étude gratuite
                 <ArrowRight
@@ -289,7 +302,7 @@ export default function HeroSection() {
               </a>
             </div>
 
-            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-neutral-600">
+            <div className="mt-10 flex flex-wrap items-center gap-3 text-sm text-neutral-700 [&>div]:rounded-full [&>div]:border [&>div]:border-white/70 [&>div]:bg-white/70 [&>div]:px-4 [&>div]:py-2 [&>div]:shadow-sm [&>div]:backdrop-blur">
               <div className="flex items-center gap-2">
                 <Star size={16} className="text-amber-600" />
                 <span>
@@ -305,12 +318,12 @@ export default function HeroSection() {
               </div>
 
               <div className="flex items-center gap-2">
-                <Clock3 size={16} className="text-amber-600" />
+                <Clock3 size={16} className="text-emerald-600" />
                 Réponse rapide
               </div>
 
               <div className="flex items-center gap-2">
-                <ShieldCheck size={16} className="text-amber-600" />
+                <ShieldCheck size={16} className="text-sky-600" />
                 Accompagnement personnalisé
               </div>
             </div>
@@ -430,13 +443,18 @@ export default function HeroSection() {
 
               <motion.div
                 initial={{opacity: 0, y: 14}}
-                animate={{opacity: 1, y: 0}}
-                transition={{duration: 0.7, delay: 0.35, ease: "easeOut"}}
+                animate={
+                  shouldReduceMotion ? {opacity: 1, y: 0} : {opacity: 1, y: [0, -8, 0]}
+                }
+                transition={{
+                  opacity: {duration: 0.7, delay: 0.35},
+                  y: {duration: 5, delay: 0.35, repeat: Infinity, ease: "easeInOut"},
+                }}
                 className="absolute -left-4 top-7 hidden sm:block"
               >
                 <div className="rounded-[1.35rem] border border-white/65 bg-white/75 px-5 py-4 shadow-[0_18px_45px_rgba(17,17,17,0.09)] backdrop-blur-xl">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-white">
                       <BadgeCheck size={15} />
                     </span>
 
@@ -493,7 +511,7 @@ export default function HeroSection() {
                 >
                   <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.22),transparent_45%,rgba(214,179,92,0.10))] opacity-0 transition duration-500 group-hover:opacity-100" />
 
-                  <div className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-100">
+                  <div className={`relative flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${statAccents[index]} text-white shadow-lg transition duration-500 group-hover:rotate-6 group-hover:scale-110`}>
                     <Icon size={18} />
                   </div>
 
@@ -517,8 +535,14 @@ export default function HeroSection() {
             {rating ? (
               <motion.div
                 initial={{opacity: 0, scale: 0.96}}
-                animate={{opacity: 1, scale: 1}}
-                transition={{duration: 0.6, delay: 0.72}}
+                animate={
+                  shouldReduceMotion ? {opacity: 1, scale: 1} : {opacity: 1, scale: 1, y: [0, 8, 0]}
+                }
+                transition={{
+                  opacity: {duration: 0.6, delay: 0.72},
+                  scale: {duration: 0.6, delay: 0.72},
+                  y: {duration: 6, delay: 0.72, repeat: Infinity, ease: "easeInOut"},
+                }}
                 className="absolute -right-2 top-[46%] hidden xl:block"
               >
                 <div className="rounded-[1.4rem] border border-white/60 bg-white/78 px-4 py-3 shadow-[0_16px_45px_rgba(17,17,17,0.09)] backdrop-blur-xl">

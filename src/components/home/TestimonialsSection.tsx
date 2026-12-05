@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, Quote, Star } from "lucide-react";
 
 import Container from "@/components/layout/Container";
+import WordReveal from "@/components/home/WordReveal";
 
 type Review = {
   author: string;
@@ -25,6 +26,13 @@ type ReviewsResponse = {
   googleMapsUri: string | null;
   reviews: Review[];
 };
+
+const cardAccents = [
+  "from-amber-400 to-orange-500",
+  "from-rose-400 to-pink-500",
+  "from-emerald-400 to-teal-500",
+  "from-sky-400 to-indigo-500",
+];
 
 const copy = {
   eyebrow: "Testimonials",
@@ -146,21 +154,34 @@ export default function TestimonialsSection() {
   return (
     <section className="relative overflow-hidden py-14 md:py-24">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-8 h-56 w-56 -translate-x-1/2 rounded-full bg-amber-100/35 blur-3xl" />
-        <div className="absolute right-0 top-16 h-72 w-72 rounded-full bg-neutral-900/5 blur-3xl" />
+        <div className="animate-float-slow absolute left-1/4 top-8 h-64 w-64 rounded-full bg-amber-200/40 blur-3xl" />
+        <div className="animate-float-slower absolute right-0 top-16 h-72 w-72 rounded-full bg-rose-200/30 blur-3xl" />
+        <div className="animate-float-slow absolute bottom-0 left-0 h-64 w-64 rounded-full bg-sky-200/25 blur-3xl" />
       </div>
 
       <Container className="relative z-10">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-medium uppercase tracking-[0.24em] text-[#9c7b3d]">
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-sm font-medium uppercase tracking-[0.24em] text-[#9c7b3d]"
+          >
             {t.eyebrow}
-          </p>
+          </motion.p>
 
           <h2 className="mt-4 text-4xl font-semibold tracking-[-0.04em] text-neutral-950 md:text-6xl">
-            {t.title}
+            <WordReveal text="Quelques avis" />{" "}
+            <WordReveal text="clients" className="text-gradient-animated" delay={0.2} />
           </h2>
 
-          <div className="mx-auto mt-4 h-[6px] w-44 rounded-full bg-neutral-950" />
+          <motion.div
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}
+            className="mx-auto mt-4 h-[6px] w-44 origin-left rounded-full bg-gradient-to-r from-amber-400 via-rose-400 to-sky-400"
+          />
 
           <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg">
             {t.subtitle}
@@ -176,7 +197,7 @@ export default function TestimonialsSection() {
             className="rounded-[30px] border border-black/5 bg-white/80 p-7 shadow-[0_20px_60px_rgba(17,17,17,0.06)] backdrop-blur-xl"
           >
             <div className="flex items-start gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1f2329] text-lg font-semibold text-white shadow-sm">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-neutral-900 to-amber-700 text-lg font-semibold text-white shadow-lg">
                 FC
               </div>
 
@@ -196,7 +217,7 @@ export default function TestimonialsSection() {
               <>
                 <div className="mt-6 flex items-center gap-3">
                   <Stars value={data?.rating ?? 0} />
-                  <span className="text-lg font-semibold text-neutral-950">
+                  <span className="text-gradient-animated text-2xl font-bold">
                     {data?.rating ? data.rating.toFixed(1) : "-"}
                   </span>
                 </div>
@@ -210,7 +231,7 @@ export default function TestimonialsSection() {
                 {data ? (
                   <Link
                     href="/avis"
-                    className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[#4b83ea] px-5 py-3 text-sm font-medium text-white shadow-[0_12px_30px_rgba(75,131,234,0.25)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_38px_rgba(75,131,234,0.28)]"
+                    className="btn-shine mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#4b83ea] to-indigo-500 px-5 py-3 text-sm font-medium text-white shadow-[0_12px_30px_rgba(75,131,234,0.25)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_38px_rgba(75,131,234,0.28)]"
                   >
                     {t.cta}
                     <ArrowUpRight className="h-4 w-4" />
@@ -255,8 +276,9 @@ export default function TestimonialsSection() {
                       {half.map((review, index) => (
                         <article
                           key={`${copy}-${review.author}-${index}`}
-                          className="group relative w-[82vw] max-w-[340px] shrink-0 overflow-hidden rounded-[26px] bg-[#2a2a2d] p-5 text-white shadow-[0_20px_50px_rgba(17,17,17,0.08)] sm:w-[320px] sm:rounded-[30px] sm:p-6"
+                          className="group relative w-[82vw] max-w-[340px] shrink-0 overflow-hidden rounded-[26px] bg-[#2a2a2d] p-5 text-white shadow-[0_20px_50px_rgba(17,17,17,0.08)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_rgba(17,17,17,0.22)] sm:w-[320px] sm:rounded-[30px] sm:p-6"
                         >
+                          <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${cardAccents[index % cardAccents.length]}`} />
                           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.12),transparent_30%)] opacity-80" />
 
                           <div className="relative z-10">
@@ -271,7 +293,7 @@ export default function TestimonialsSection() {
                                     referrerPolicy="no-referrer"
                                   />
                                 ) : (
-                                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f08a24] text-sm font-semibold text-white sm:h-11 sm:w-11">
+                                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${cardAccents[index % cardAccents.length]} text-sm font-semibold text-white sm:h-11 sm:w-11`}>
                                     {review.author.charAt(0).toUpperCase()}
                                   </div>
                                 )}
@@ -286,7 +308,7 @@ export default function TestimonialsSection() {
                                 </div>
                               </div>
 
-                              <Quote className="h-5 w-5 shrink-0 text-white/25" />
+                              <Quote className="h-6 w-6 shrink-0 text-amber-300/40 transition duration-500 group-hover:rotate-12 group-hover:text-amber-300/80" />
                             </div>
 
                             <div className="mt-4 sm:mt-5">
