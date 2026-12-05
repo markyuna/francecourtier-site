@@ -203,7 +203,16 @@ async function fetchFromPlaces(): Promise<GoogleReviewsData | null> {
   );
 
   if (!response.ok) {
-    console.error("Google Places API error:", response.status);
+    // Le corps de l'erreur Google indique la cause exacte (API désactivée,
+    // facturation, restriction de clé…). Il ne contient aucun secret.
+    const body = (await response.json().catch(() => null)) as {
+      error?: { message?: string; status?: string };
+    } | null;
+    console.error("Google Places API error:", {
+      status: response.status,
+      googleStatus: body?.error?.status,
+      message: body?.error?.message,
+    });
     return null;
   }
 
