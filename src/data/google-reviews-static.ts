@@ -229,6 +229,7 @@ export const STATIC_REVIEWS: PublicGoogleReview[] = [
 
 // Chiffres réels de la fiche Google (note moyenne et nombre total d'avis).
 // Laisser null / 0 tant qu'ils ne sont pas connus : rien n'est alors affiché.
-export const STATIC_RATING: number | null = null;
-export const STATIC_REVIEW_COUNT = 0;
-export const STATIC_MAPS_URL: string | null = null;
+export const STATIC_RATING: number | null = 5.0;
+export const STATIC_REVIEW_COUNT = 189;
+export const STATIC_MAPS_URL: string | null =
+  "https://maps.app.goo.gl/HXmcHKdW1m9uW5fT7";
