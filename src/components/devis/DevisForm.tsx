@@ -442,8 +442,9 @@ export default function DevisForm() {
   return (
     <section className="relative overflow-hidden rounded-[32px] border border-white/10 bg-[#0b0b0b] shadow-[0_20px_100px_rgba(0,0,0,0.32)]">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-[-10%] top-[-20%] h-[320px] w-[320px] rounded-full bg-orange-400/10 blur-3xl" />
-        <div className="absolute bottom-[-20%] right-[-8%] h-[280px] w-[280px] rounded-full bg-amber-300/10 blur-3xl" />
+        <div className="animate-float-slow absolute left-[-10%] top-[-20%] h-[360px] w-[360px] rounded-full bg-orange-400/20 blur-3xl" />
+        <div className="animate-float-slower absolute left-1/3 top-1/2 h-[260px] w-[260px] rounded-full bg-rose-500/10 blur-3xl" />
+        <div className="animate-float-slower absolute bottom-[-20%] right-[-8%] h-[320px] w-[320px] rounded-full bg-amber-300/15 blur-3xl" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.05),transparent_45%)]" />
       </div>
 
@@ -458,8 +459,16 @@ export default function DevisForm() {
                 exit={{opacity: 0, y: -8}}
                 className="flex min-h-[540px] flex-col items-center justify-center text-center"
               >
-                <div className="rounded-full border border-emerald-300/20 bg-emerald-400/15 p-4 text-emerald-200">
-                  <CheckCircle2 className="h-8 w-8" />
+                <div className="relative">
+                  <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/30" />
+                  <motion.div
+                    initial={{scale: 0, rotate: -45}}
+                    animate={{scale: 1, rotate: 0}}
+                    transition={{type: "spring", stiffness: 220, damping: 14}}
+                    className="relative rounded-full border border-emerald-300/30 bg-emerald-400/20 p-5 text-emerald-200 shadow-[0_0_50px_rgba(52,211,153,0.35)]"
+                  >
+                    <CheckCircle2 className="h-10 w-10" />
+                  </motion.div>
                 </div>
 
                 <h3 className="mt-6 text-2xl font-semibold text-white md:text-3xl">
@@ -483,9 +492,10 @@ export default function DevisForm() {
             ) : (
               <motion.form
                 key={step}
-                initial={{opacity: 0, y: 12}}
-                animate={{opacity: 1, y: 0}}
-                exit={{opacity: 0, y: -8}}
+                initial={{opacity: 0, x: 28}}
+                animate={{opacity: 1, x: 0}}
+                exit={{opacity: 0, x: -28}}
+                transition={{duration: 0.35, ease: [0.22, 1, 0.36, 1]}}
                 onSubmit={handleSubmit}
                 className="min-h-[540px]"
               >
@@ -493,7 +503,7 @@ export default function DevisForm() {
                   <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-orange-100/75">
                     Étape {step}
                   </p>
-                  <h3 className="mt-2 text-2xl font-semibold text-white">{currentStepTitle}</h3>
+                  <h3 className="text-gradient-animated mt-2 inline-block text-2xl font-semibold">{currentStepTitle}</h3>
                 </div>
 
                 {step === 1 ? (
@@ -524,8 +534,8 @@ export default function DevisForm() {
                             className={cn(
                               "rounded-[22px] border p-4 text-left transition",
                               values.projectType === option.value
-                                ? "border-orange-300/30 bg-orange-400/10"
-                                : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]",
+                                ? "border-amber-400/60 bg-gradient-to-br from-amber-400/20 to-orange-500/10 shadow-[0_0_30px_rgba(251,146,60,0.18)]"
+                                : "border-white/10 bg-white/[0.03] hover:-translate-y-0.5 hover:bg-white/[0.08]",
                             )}
                           >
                             <p className="text-sm font-medium text-white">{option.label}</p>
@@ -544,7 +554,7 @@ export default function DevisForm() {
                         value={values.budget}
                         onChange={(e) => updateField("budget", e.target.value)}
                         placeholder="Ex. 280000"
-                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-orange-300/30"
+                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10"
                       />
                     </div>
 
@@ -558,7 +568,7 @@ export default function DevisForm() {
                         value={values.downPayment}
                         onChange={(e) => updateField("downPayment", e.target.value)}
                         placeholder="Ex. 20000"
-                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-orange-300/30"
+                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10"
                       />
                     </div>
 
@@ -577,8 +587,8 @@ export default function DevisForm() {
                             className={cn(
                               "rounded-2xl border px-4 py-3 text-sm font-medium capitalize transition",
                               values.propertyFound === option
-                                ? "border-orange-300/30 bg-orange-400/10 text-white"
-                                : "border-white/10 bg-white/[0.03] text-white/70 hover:bg-white/[0.06]",
+                                ? "border-amber-400/60 bg-gradient-to-br from-amber-400/20 to-orange-500/10 text-white shadow-[0_0_30px_rgba(251,146,60,0.18)]"
+                                : "border-white/10 bg-white/[0.03] text-white/70 hover:-translate-y-0.5 hover:bg-white/[0.08]",
                             )}
                           >
                             {option}
@@ -614,8 +624,8 @@ export default function DevisForm() {
                             className={cn(
                               "rounded-[22px] border p-4 text-left transition",
                               values.professionalStatus === option.value
-                                ? "border-orange-300/30 bg-orange-400/10"
-                                : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]",
+                                ? "border-amber-400/60 bg-gradient-to-br from-amber-400/20 to-orange-500/10 shadow-[0_0_30px_rgba(251,146,60,0.18)]"
+                                : "border-white/10 bg-white/[0.03] hover:-translate-y-0.5 hover:bg-white/[0.08]",
                             )}
                           >
                             <p className="text-sm font-medium text-white">{option.label}</p>
@@ -634,7 +644,7 @@ export default function DevisForm() {
                         value={values.monthlyIncome}
                         onChange={(e) => updateField("monthlyIncome", e.target.value)}
                         placeholder="Ex. 3200"
-                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-orange-300/30"
+                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10"
                       />
                     </div>
 
@@ -648,7 +658,7 @@ export default function DevisForm() {
                         value={values.monthlyCharges}
                         onChange={(e) => updateField("monthlyCharges", e.target.value)}
                         placeholder="Ex. 450"
-                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-orange-300/30"
+                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10"
                       />
                     </div>
 
@@ -659,7 +669,7 @@ export default function DevisForm() {
                       <select
                         value={values.borrowersCount}
                         onChange={(e) => updateField("borrowersCount", e.target.value)}
-                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition focus:border-orange-300/30"
+                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10"
                       >
                         <option value="1">1 emprunteur</option>
                         <option value="2">2 emprunteurs</option>
@@ -742,7 +752,7 @@ export default function DevisForm() {
                         value={values.fullName}
                         onChange={(e) => updateField("fullName", e.target.value)}
                         placeholder="Votre nom et prénom"
-                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-orange-300/30"
+                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10"
                       />
                     </div>
 
@@ -755,7 +765,7 @@ export default function DevisForm() {
                         value={values.phone}
                         onChange={(e) => updateField("phone", e.target.value)}
                         placeholder="06 00 00 00 00"
-                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-orange-300/30"
+                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10"
                       />
                     </div>
 
@@ -766,7 +776,7 @@ export default function DevisForm() {
                         value={values.email}
                         onChange={(e) => updateField("email", e.target.value)}
                         placeholder="vous@email.com"
-                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-orange-300/30"
+                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10"
                       />
                     </div>
 
@@ -792,8 +802,8 @@ export default function DevisForm() {
                             className={cn(
                               "rounded-2xl border px-4 py-3 text-sm font-medium transition",
                               values.preferredContactTime === option.value
-                                ? "border-orange-300/30 bg-orange-400/10 text-white"
-                                : "border-white/10 bg-white/[0.03] text-white/70 hover:bg-white/[0.06]",
+                                ? "border-amber-400/60 bg-gradient-to-br from-amber-400/20 to-orange-500/10 text-white shadow-[0_0_30px_rgba(251,146,60,0.18)]"
+                                : "border-white/10 bg-white/[0.03] text-white/70 hover:-translate-y-0.5 hover:bg-white/[0.08]",
                             )}
                           >
                             {option.label}
@@ -811,7 +821,7 @@ export default function DevisForm() {
                         value={values.message}
                         onChange={(e) => updateField("message", e.target.value)}
                         placeholder="Ajoutez ici toute précision utile sur votre projet."
-                        className="w-full rounded-[24px] border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-orange-300/30"
+                        className="w-full rounded-[24px] border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition placeholder:text-white/30 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10"
                       />
                     </div>
                   </div>
@@ -920,7 +930,7 @@ export default function DevisForm() {
                       <button
                         type="button"
                         onClick={nextStep}
-                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,#f59e0b,#fb923c,#fcd34d)] px-5 py-3 text-sm font-semibold text-black transition hover:scale-[1.01]"
+                        className="btn-shine inline-flex items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,#f59e0b,#fb923c,#fcd34d)] px-6 py-3 text-sm font-semibold text-black shadow-[0_10px_35px_rgba(251,146,60,0.35)] transition hover:-translate-y-0.5"
                       >
                         Continuer
                         <ArrowRight className="h-4 w-4" />
@@ -929,7 +939,7 @@ export default function DevisForm() {
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,#f59e0b,#fb923c,#fcd34d)] px-5 py-3 text-sm font-semibold text-black transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-70"
+                        className="btn-shine inline-flex items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,#f59e0b,#fb923c,#fcd34d)] px-6 py-3 text-sm font-semibold text-black shadow-[0_10px_35px_rgba(251,146,60,0.35)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70"
                       >
                         {submitting ? (
                           <>
@@ -951,7 +961,7 @@ export default function DevisForm() {
           </AnimatePresence>
         </div>
 
-        <aside className="rounded-[28px] border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm">
+        <aside className="rounded-[28px] border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm xl:sticky xl:top-24 xl:self-start">
           <div className="inline-flex items-center gap-2 rounded-full border border-orange-300/20 bg-orange-400/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.22em] text-orange-100">
             <Sparkles className="h-3.5 w-3.5" />
             Étude gratuite
@@ -968,7 +978,7 @@ export default function DevisForm() {
 
           <div className="mt-6 overflow-hidden rounded-full bg-white/10">
             <div
-              className="h-2 rounded-full bg-[linear-gradient(90deg,#f59e0b,#fdba74,#fde68a)] transition-all duration-300"
+              className="btn-shine h-2 rounded-full bg-[linear-gradient(90deg,#f59e0b,#fdba74,#fde68a)] transition-all duration-300"
               style={{width: `${completion}%`}}
             />
           </div>
@@ -990,7 +1000,7 @@ export default function DevisForm() {
                   className={cn(
                     "flex items-center gap-3 rounded-2xl border px-4 py-3 transition",
                     isActive
-                      ? "border-orange-200/30 bg-white/[0.08]"
+                      ? "border-orange-200/40 bg-white/[0.08] shadow-[0_0_30px_rgba(251,146,60,0.18)]"
                       : "border-white/8 bg-white/[0.03]",
                   )}
                 >
@@ -1000,7 +1010,7 @@ export default function DevisForm() {
                       isDone
                         ? "border-emerald-300/20 bg-emerald-400/15 text-emerald-200"
                         : isActive
-                          ? "border-orange-300/20 bg-orange-400/15 text-orange-100"
+                          ? "animate-pulse border-orange-300/30 bg-orange-400/25 text-orange-100"
                           : "border-white/10 bg-white/5 text-white/55",
                     )}
                   >
