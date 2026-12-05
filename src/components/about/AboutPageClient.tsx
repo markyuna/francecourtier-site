@@ -23,6 +23,8 @@ import {
   Stars,
 } from "lucide-react";
 
+import WordReveal from "@/components/home/WordReveal";
+
 export type AboutStatItem = {
   readonly value: number;
   readonly suffix: string;
@@ -69,6 +71,27 @@ type Props = {
 
 const pillarIcons = [Building2, Handshake, ShieldCheck] as const;
 const processIcons = [FileSearch, Sparkles, HeartHandshake] as const;
+
+const accents = [
+  "from-amber-400 to-orange-500",
+  "from-emerald-400 to-teal-500",
+  "from-sky-400 to-indigo-500",
+] as const;
+
+/** Word-by-word title whose last words use the animated gradient. */
+function SplitTitle({text, tail = 2}: {text: string; tail?: number}) {
+  const words = text.split(" ");
+  const lead = words.slice(0, Math.max(words.length - tail, 0)).join(" ");
+  const end = words.slice(-tail).join(" ");
+
+  return (
+    <>
+      {lead ? <WordReveal text={lead} /> : null}
+      {lead ? " " : null}
+      <WordReveal text={end} className="text-gradient-animated" delay={0.2} />
+    </>
+  );
+}
 
 function fadeUp(delay = 0) {
   return {
@@ -294,6 +317,9 @@ export default function AboutPageClient({content: t}: Props) {
         className="absolute right-[-80px] top-[620px] h-[320px] w-[320px] rounded-full bg-black/[0.04] blur-3xl"
       />
 
+      <div className="animate-float-slow pointer-events-none absolute right-[8%] top-[140px] h-[300px] w-[300px] rounded-full bg-rose-200/35 blur-3xl" />
+      <div className="animate-float-slower pointer-events-none absolute left-[10%] top-[900px] h-[300px] w-[300px] rounded-full bg-sky-200/30 blur-3xl" />
+
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#c7a15b]/50 to-transparent" />
 
       <section className="relative mx-auto max-w-7xl px-6 pb-16 pt-24 md:px-8 md:pb-20 md:pt-32">
@@ -303,11 +329,9 @@ export default function AboutPageClient({content: t}: Props) {
               <SectionEyebrow icon={BadgeCheck} label={t.eyebrow} />
             </Reveal>
 
-            <Reveal delay={0.05}>
-              <h1 className="mt-6 max-w-5xl text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-neutral-950 md:text-6xl xl:text-[4.7rem]">
-                {t.title}
-              </h1>
-            </Reveal>
+            <h1 className="mt-6 max-w-5xl text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-neutral-950 md:text-6xl xl:text-[4.7rem]">
+              <SplitTitle text={t.title} tail={2} />
+            </h1>
 
             <Reveal delay={0.12}>
               <p className="mt-6 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg">
@@ -317,11 +341,12 @@ export default function AboutPageClient({content: t}: Props) {
 
             <Reveal delay={0.18}>
               <div className="mt-8 flex flex-wrap gap-3">
-                {quickStats.map((item) => (
+                {quickStats.map((item, index) => (
                   <div
                     key={item}
-                    className="rounded-full border border-black/5 bg-white/78 px-4 py-2 text-sm text-neutral-600 shadow-[0_10px_30px_rgba(0,0,0,0.03)] backdrop-blur"
+                    className="flex items-center gap-2 rounded-full border border-black/5 bg-white/78 px-4 py-2 text-sm text-neutral-600 shadow-[0_10px_30px_rgba(0,0,0,0.03)] backdrop-blur transition duration-300 hover:-translate-y-0.5"
                   >
+                    <span className={`h-2 w-2 rounded-full bg-gradient-to-br ${accents[index % accents.length]}`} />
                     {item}
                   </div>
                 ))}
@@ -360,7 +385,7 @@ export default function AboutPageClient({content: t}: Props) {
                         className="group relative overflow-hidden rounded-[24px] border border-black/5 bg-[#faf7f2] px-4 py-5 transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(0,0,0,0.06)]"
                       >
                         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#c7a15b]/50 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-                        <p className="text-2xl font-semibold text-neutral-950">
+                        <p className="text-gradient-animated inline-block text-2xl font-bold">
                           <Counter value={stat.value} suffix={stat.suffix} />
                         </p>
                         <p className="mt-1 text-sm leading-6 text-neutral-500">
@@ -388,7 +413,7 @@ export default function AboutPageClient({content: t}: Props) {
               <div className="relative">
                 <SectionEyebrow icon={Handshake} label={t.introLabel} />
                 <h2 className="mt-5 text-3xl font-semibold tracking-[-0.03em] text-neutral-950 md:text-4xl">
-                  {t.introTitle}
+                  <SplitTitle text={t.introTitle} tail={2} />
                 </h2>
                 <p className="mt-6 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg">
                   {t.introText}
@@ -420,7 +445,7 @@ export default function AboutPageClient({content: t}: Props) {
           <div className="max-w-3xl">
             <SectionEyebrow icon={Building2} label={t.expertiseLabel} />
             <h2 className="mt-5 text-3xl font-semibold tracking-[-0.03em] text-neutral-950 md:text-5xl">
-              {t.pillarsTitle}
+              <SplitTitle text={t.pillarsTitle} tail={2} />
             </h2>
             <p className="mt-5 text-base leading-8 text-neutral-600 md:text-lg">
               {t.pillarsDescription}
@@ -440,6 +465,7 @@ export default function AboutPageClient({content: t}: Props) {
                 whileHover={shouldReduceMotion ? undefined : {y: -10}}
                 className="group relative overflow-hidden rounded-[30px] border border-black/5 bg-white p-7 shadow-[0_18px_50px_rgba(0,0,0,0.04)] transition-all duration-500 hover:border-[#c7a15b]/20 hover:shadow-[0_26px_70px_rgba(0,0,0,0.08)]"
               >
+                <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accents[index % accents.length]}`} />
                 <motion.div
                   initial={false}
                   whileHover={shouldReduceMotion ? undefined : {opacity: 1}}
@@ -450,7 +476,7 @@ export default function AboutPageClient({content: t}: Props) {
                 <div className="relative">
                   <motion.div
                     whileHover={shouldReduceMotion ? undefined : {scale: 1.08, rotate: 3}}
-                    className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f6efe3] text-[#8b6a2d] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
+                    className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${accents[index % accents.length]} text-white shadow-lg`}
                   >
                     <Icon className="h-5 w-5" />
                   </motion.div>
@@ -483,7 +509,7 @@ export default function AboutPageClient({content: t}: Props) {
               <div className="max-w-3xl">
                 <SectionEyebrow icon={Sparkles} label={t.methodLabel} />
                 <h2 className="mt-5 text-3xl font-semibold tracking-[-0.03em] text-neutral-950 md:text-5xl">
-                  {t.processTitle}
+                  <SplitTitle text={t.processTitle} tail={1} />
                 </h2>
                 <p className="mt-5 text-base leading-8 text-neutral-600 md:text-lg">
                   {t.processDescription}
@@ -508,7 +534,7 @@ export default function AboutPageClient({content: t}: Props) {
                         <div className="flex items-center gap-4">
                           <motion.div
                             whileHover={shouldReduceMotion ? undefined : {scale: 1.08}}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#8b6a2d] shadow-sm"
+                            className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${accents[index % accents.length]} text-white shadow-md`}
                           >
                             <Icon className="h-5 w-5" />
                           </motion.div>
@@ -543,7 +569,7 @@ export default function AboutPageClient({content: t}: Props) {
               <div className="relative">
                 <SectionEyebrow icon={ShieldCheck} label={t.trustLabel} dark />
                 <h2 className="mt-5 text-3xl font-semibold tracking-[-0.03em] md:text-4xl">
-                  {t.valuesTitle}
+                  <SplitTitle text={t.valuesTitle} tail={2} />
                 </h2>
                 <GoldLine className="mt-8 w-40" delay={0.08} />
 
@@ -574,18 +600,19 @@ export default function AboutPageClient({content: t}: Props) {
                 <SectionEyebrow icon={HeartHandshake} label={t.contactLabel} />
 
                 <h2 className="mt-5 text-3xl font-semibold tracking-[-0.03em] text-neutral-950 md:text-4xl">
-                  {t.ctaTitle}
+                  <SplitTitle text={t.ctaTitle} tail={2} />
                 </h2>
 
                 <p className="mt-5 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg">
                   {t.ctaText}
                 </p>
 
+                <div className="mt-8 flex flex-wrap items-center gap-3">
                 <motion.a
                   whileHover={shouldReduceMotion ? undefined : {y: -2}}
                   whileTap={shouldReduceMotion ? undefined : {scale: 0.98}}
                   href="/contact"
-                  className="group/cta mt-8 inline-flex items-center gap-3 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_14px_30px_rgba(17,17,17,0.18)] transition-all duration-300 hover:shadow-[0_18px_36px_rgba(17,17,17,0.24)]"
+                  className="btn-shine group/cta inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-neutral-950 via-neutral-800 to-amber-800 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_14px_30px_rgba(180,83,9,0.25)] transition-all duration-300 hover:shadow-[0_18px_36px_rgba(180,83,9,0.35)]"
                 >
                   <span>{t.ctaButton}</span>
                   <motion.span
@@ -596,6 +623,15 @@ export default function AboutPageClient({content: t}: Props) {
                     <ArrowRight className="h-4 w-4" />
                   </motion.span>
                 </motion.a>
+                <motion.a
+                  whileHover={shouldReduceMotion ? undefined : {y: -2}}
+                  href="/devis"
+                  className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-6 py-3.5 text-sm font-medium text-neutral-900 shadow-sm backdrop-blur transition hover:border-black/20"
+                >
+                  Demander mon étude gratuite
+                  <ArrowRight className="h-4 w-4" />
+                </motion.a>
+                </div>
               </div>
             </div>
           </Reveal>
