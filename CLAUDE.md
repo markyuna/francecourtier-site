@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## ⚠️ Next.js 16 — do not rely on training data
 
-This repo runs **Next.js 16.2.4** with **React 19**, which has breaking changes vs. what most training data assumes. Before writing App Router / routing / data-fetching code, check `node_modules/next/dist/docs/` (topics organized under `01-app/`, `02-pages/`, `03-architecture/`, `04-community/`).
+This repo runs **Next.js 16.5** with **React 19.3**, which has breaking changes vs. what most training data assumes. Before writing App Router / routing / data-fetching code, check `node_modules/next/dist/docs/` (topics organized under `01-app/`, `02-pages/`, `03-architecture/`, `04-community/`).
 
 The one that bites most often: **Middleware is renamed Proxy.** There is no `middleware.ts` convention — request interception would live in `src/proxy.ts`, exporting a `proxy` function (or default export) instead of `middleware`. This project currently has no proxy file (single-locale site, nothing to intercept), but add one there if request-level logic is ever needed. See `node_modules/next/dist/docs/01-app/01-getting-started/16-proxy.md`.
 
