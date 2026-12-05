@@ -60,7 +60,7 @@ export default function ProcessSection() {
             className="mt-6 text-3xl font-semibold tracking-[-0.04em] text-neutral-950 sm:text-4xl lg:text-5xl"
           >
             Trois étapes pour faire avancer votre projet
-            <span className="block bg-gradient-to-r from-neutral-900 via-neutral-700 to-amber-700 bg-clip-text text-transparent">
+            <span className="text-gradient-animated block">
               avec clarté et sérénité.
             </span>
           </motion.h2>
@@ -84,8 +84,8 @@ export default function ProcessSection() {
             return (
               <motion.div
                 key={step.number}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, y: 50, rotate: -1.5 }}
+                whileInView={{ opacity: 1, y: 0, rotate: 0 }}
                 viewport={{ once: true, amount: 0.25 }}
                 transition={{
                   duration: 0.55,
@@ -103,7 +103,7 @@ export default function ProcessSection() {
                   <div className="relative z-10 flex h-full flex-col">
                     <div className="flex items-start justify-between gap-5">
                       <div className="flex items-start gap-4">
-                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white text-amber-700 shadow-[0_10px_25px_rgba(245,158,11,0.12)]">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-rose-500 text-white shadow-lg transition duration-500 group-hover:rotate-6 group-hover:scale-110">
                           <Icon size={24} strokeWidth={1.9} />
                         </div>
 

@@ -5,6 +5,7 @@ import {motion} from "framer-motion";
 import {ArrowRight, Building2, ShieldCheck, Wallet} from "lucide-react";
 
 import Container from "@/components/layout/Container";
+import WordReveal from "@/components/home/WordReveal";
 
 const services = [
   {
@@ -14,6 +15,8 @@ const services = [
     icon: Building2,
     href: "/pret-immobilier",
     eyebrow: "Financement",
+    accent: "from-amber-400 to-orange-500",
+    glow: "rgba(251,191,36,0.22)",
   },
   {
     title: "Rachat de crédit",
@@ -22,6 +25,8 @@ const services = [
     icon: Wallet,
     href: "/rachat-credit",
     eyebrow: "Optimisation",
+    accent: "from-emerald-400 to-teal-500",
+    glow: "rgba(52,211,153,0.22)",
   },
   {
     title: "Assurance emprunteur",
@@ -30,6 +35,8 @@ const services = [
     icon: ShieldCheck,
     href: "/assurance-emprunteur",
     eyebrow: "Protection",
+    accent: "from-sky-400 to-indigo-500",
+    glow: "rgba(56,189,248,0.22)",
   },
 ];
 
@@ -49,8 +56,9 @@ export default function ServicesSection() {
               Nos expertises
             </div>
 
-            <h2 className="mt-5 text-3xl font-semibold tracking-[-0.03em] text-neutral-950 sm:text-4xl">
-              Des solutions pensées pour chaque besoin de financement.
+            <h2 className="mt-5 text-3xl font-semibold tracking-[-0.03em] text-neutral-950 sm:text-4xl lg:text-5xl">
+              <WordReveal text="Des solutions pensées pour" />{" "}
+              <WordReveal text="chaque besoin de financement." className="text-gradient-animated" delay={0.25} />
             </h2>
 
             <p className="mt-4 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg">
@@ -60,7 +68,7 @@ export default function ServicesSection() {
           </div>
 
           <Link
-            href="/contact"
+            href="/devis"
             className="inline-flex items-center gap-2 self-start rounded-full border border-black/10 bg-white/80 px-5 py-3 text-sm font-medium text-neutral-900 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:border-black/20"
           >
             Parler de mon projet
@@ -75,8 +83,9 @@ export default function ServicesSection() {
             return (
               <motion.div
                 key={service.title}
-                initial={{opacity: 0, y: 18}}
-                whileInView={{opacity: 1, y: 0}}
+                initial={{opacity: 0, y: 40, scale: 0.96}}
+                whileInView={{opacity: 1, y: 0, scale: 1}}
+                whileHover={{y: -6}}
                 viewport={{once: true, amount: 0.3}}
                 transition={{duration: 0.5, delay: index * 0.08, ease: "easeOut"}}
                 className="group h-full"
@@ -85,7 +94,11 @@ export default function ServicesSection() {
                   href={service.href}
                   className="relative flex h-full flex-col overflow-hidden rounded-[2rem] border border-white/60 bg-white/72 p-6 shadow-[0_18px_50px_rgba(17,17,17,0.06)] backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_65px_rgba(17,17,17,0.09)] sm:p-7"
                 >
-                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.10),transparent_32%)] opacity-80" />
+                  <div
+                    className="pointer-events-none absolute inset-0 opacity-90"
+                    style={{background: `radial-gradient(circle at top right, ${service.glow}, transparent 40%)`}}
+                  />
+                  <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${service.accent}`} />
 
                   <div className="relative z-10 flex h-full flex-col">
                     <div className="flex items-start justify-between gap-4">
@@ -98,7 +111,7 @@ export default function ServicesSection() {
                         </h3>
                       </div>
 
-                      <div className="rounded-2xl border border-amber-100 bg-amber-50/80 p-3 text-amber-700 shadow-sm">
+                      <div className={`rounded-2xl bg-gradient-to-br ${service.accent} p-3 text-white shadow-lg transition duration-500 group-hover:rotate-6 group-hover:scale-110`}>
                         <Icon size={22} />
                       </div>
                     </div>
