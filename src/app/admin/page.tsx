@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {motion} from "framer-motion";
-import {FileText, ArrowRight, Sparkles} from "lucide-react";
+import {FileText, ArrowRight, Sparkles, BarChart3} from "lucide-react";
 
 export default function AdminPage() {
   return (
@@ -37,7 +37,7 @@ export default function AdminPage() {
         </motion.div>
 
         {/* Cards */}
-        <div className="grid gap-6 md:max-w-md">
+        <div className="grid gap-6 md:max-w-3xl md:grid-cols-2">
           {/* Devis Card */}
           <motion.div
             whileHover={{y: -4}}
@@ -45,7 +45,7 @@ export default function AdminPage() {
           >
             <Link
               href="/admin/devis"
-              className="group relative block overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl transition-all duration-300 hover:border-orange-400/40 hover:bg-white/10"
+              className="group relative block h-full overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl transition-all duration-300 hover:border-orange-400/40 hover:bg-white/10"
             >
               {/* Glow hover */}
               <div className="pointer-events-none absolute inset-0 opacity-0 transition group-hover:opacity-100">
@@ -64,6 +64,39 @@ export default function AdminPage() {
 
                   <p className="mt-2 text-sm text-white/60">
                     Consultez, analysez et gérez toutes les demandes clients.
+                  </p>
+                </div>
+
+                <ArrowRight className="h-5 w-5 text-white/40 transition group-hover:translate-x-1 group-hover:text-orange-400" />
+              </div>
+            </Link>
+          </motion.div>
+
+          {/* Analytics Card */}
+          <motion.div
+            whileHover={{y: -4}}
+            transition={{type: "spring", stiffness: 200, damping: 20}}
+          >
+            <Link
+              href="/admin/analytics"
+              className="group relative block h-full overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl transition-all duration-300 hover:border-orange-400/40 hover:bg-white/10"
+            >
+              <div className="pointer-events-none absolute inset-0 opacity-0 transition group-hover:opacity-100">
+                <div className="absolute inset-0 bg-gradient-to-br from-orange-500/10 via-transparent to-transparent" />
+              </div>
+
+              <div className="relative z-10 flex items-start justify-between">
+                <div>
+                  <div className="mb-3 inline-flex items-center justify-center rounded-xl bg-orange-500/10 p-3 text-orange-400">
+                    <BarChart3 className="h-5 w-5" />
+                  </div>
+
+                  <h2 className="text-xl font-semibold">
+                    Analyse du trafic
+                  </h2>
+
+                  <p className="mt-2 text-sm text-white/60">
+                    Visiteurs, sources, conversions et performance du site en temps réel.
                   </p>
                 </div>
 

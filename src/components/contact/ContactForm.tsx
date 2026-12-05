@@ -3,6 +3,7 @@
 import {useState} from "react";
 import {CheckCircle2, Loader2, AlertCircle} from "lucide-react";
 import clsx from "clsx";
+import {track} from "@/lib/analytics/client";
 
 type FormState = {
   name: string;
@@ -58,6 +59,7 @@ export default function ContactForm() {
         );
       }
 
+      track("contact_submit");
       setSuccess(true);
       setFormData({
         name: "",
