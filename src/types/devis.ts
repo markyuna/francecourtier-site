@@ -32,3 +32,6 @@ export type DevisRequest = {
   status: string;
   devis_request_files: DevisRequestFile[];
 };
+export const DEVIS_STATUSES = ["new", "in_review", "completed", "archived"] as const;
+
+export type DevisStatus = (typeof DEVIS_STATUSES)[number];
