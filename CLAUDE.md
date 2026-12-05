@@ -35,6 +35,7 @@ There is no test runner configured in this project.
 ### Data flow
 
 - `src/lib/supabase.ts` exports a single `supabaseAdmin` client built with the **service role key** — it has no RLS restriction and is safe to use server-side only (API routes, server components). Never import it into client components.
+- The database schema (tables `devis_requests` / `devis_request_files`, RLS, the private `devis-documents` bucket) lives in `supabase/migrations/`. The project has its own dedicated Supabase project; it no longer shares one with other sites. Apply new migrations in the Supabase SQL editor.
 - Quote requests (`devis`) are submitted via `POST /api/devis` (`src/app/api/devis/route.ts`): parses `FormData`, inserts into the `devis_requests` table, uploads any attached files to the `devis-documents` Supabase Storage bucket under `devis/{devisId}/...`, then inserts rows into `devis_request_files`. Types for the shape of a devis + its files live in `src/types/devis.ts`.
 - The admin dashboard (`src/app/admin/(protected)/devis/page.tsx`) reads directly from Supabase server-side (`export const dynamic = "force-dynamic"`) and generates 30-minute signed URLs for each file via `supabaseAdmin.storage.from("devis-documents").createSignedUrl(...)`.
 - `POST /api/contact` sends email via Resend (`RESEND_API_KEY`), constructing its own `Resend` client inline and manually HTML-escaping user input before interpolating into the email body — follow the same `escapeHtml` pattern if adding new email templates.
