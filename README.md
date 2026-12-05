@@ -67,8 +67,8 @@ Required local environment variables are documented in `.env.example`.
 Create a `.env.local` file based on `.env.example`:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=
-SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_URL=
+SUPABASE_SECRET_KEY=
 GOOGLE_MAPS_API_KEY=
 GOOGLE_PLACE_ID=
 RESEND_API_KEY=
