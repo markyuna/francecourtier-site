@@ -1,5 +1,6 @@
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 
 export default function SiteLayout({
   children,
@@ -8,6 +9,7 @@ export default function SiteLayout({
 }>) {
   return (
     <div className="min-h-screen bg-white text-neutral-950">
+      <AnalyticsTracker />
       <Navbar />
       <main>{children}</main>
       <Footer />

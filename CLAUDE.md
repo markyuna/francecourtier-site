@@ -41,9 +41,17 @@ There is no test runner configured in this project.
 - `POST /api/contact` sends email via Resend (`RESEND_API_KEY`), constructing its own `Resend` client inline and manually HTML-escaping user input before interpolating into the email body — follow the same `escapeHtml` pattern if adding new email templates.
 - `GET /api/google-reviews` proxies the Google Places API (`GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`) and reshapes the response into a smaller `GoogleReviewsApiResponse`; consumed client-side by `TestimonialsSection` on the home page.
 
+### Analytics (first-party, cookieless)
+
+- **Collection**: `<AnalyticsTracker />` (in `src/app/(site)/layout.tsx`, public site only) sends a `pageview` per route, an `engagement` beacon (visible time + max scroll) when the page is hidden or the route changes, delegated click events (`click_phone`, `click_email`, `cta_devis`, `outbound`) and Core Web Vitals (`web_vital`). Forms call `track()` from `src/lib/analytics/client.ts` (`devis_step`, `devis_submit`, `devis_error`, `contact_submit`). The allowlist of event names is `ANALYTICS_EVENTS` in `src/lib/analytics/shared.ts`. Add new names there **and** to `EVENT_LABELS` in `src/components/admin/analytics/format.ts`.
+- **Endpoint**: `POST /api/analytics/collect` validates and caps the payload, drops bots, derives the visitor id (`HMAC(ANALYTICS_SALT || SUPABASE_SECRET_KEY, Paris day | IP | UA)`, rotated daily, IP never stored), channel, device and geo (Vercel `x-vercel-ip-*` headers). It then calls the `analytics_track` RPC and always answers 204.
+- **Storage**: tables `analytics_sessions` / `analytics_events` plus SQL functions `analytics_track`, `analytics_report(p_from, p_to, p_tz)` and `analytics_realtime()` in `supabase/migrations/20261205020000_analytics.sql`. Only `service_role` can execute them. Sessions expire after 30 min of inactivity, and data is purged after 13 months.
+- **Dashboard**: `src/app/admin/(protected)/analytics/page.tsx` (`?range=24h|7d|30d|90d|12m`) renders `AnalyticsDashboard` from one `analytics_report` call. Realtime is polled every 30 s through the `getRealtime` Server Action. Chart primitives (no chart library) live in `src/components/admin/analytics/`.
+- **Opt-out**: visiting `/admin` sets `localStorage.fc_analytics_optout = "1"` (via `src/app/admin/layout.tsx`), so the owner's own visits aren't counted. The dashboard footer toggles it.
+
 ### Required environment variables
 
-`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`, `RESEND_API_KEY` — see `.env.example`, copy to `.env.local`.
+`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`, `RESEND_API_KEY` (optional: `ANALYTICS_SALT`) — see `.env.example`, copy to `.env.local`.
 
 ### UI conventions
 

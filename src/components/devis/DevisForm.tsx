@@ -1,7 +1,8 @@
 // src/components/devis/DevisForm.tsx
 "use client";
 
-import {ChangeEvent, DragEvent, FormEvent, useMemo, useRef, useState} from "react";
+import {ChangeEvent, DragEvent, FormEvent, useEffect, useMemo, useRef, useState} from "react";
+import {track} from "@/lib/analytics/client";
 import {AnimatePresence, motion} from "framer-motion";
 import {
   AlertCircle,
@@ -284,6 +285,11 @@ export default function DevisForm() {
 
   const completion = useMemo(() => (step / steps.length) * 100, [step]);
 
+  // Funnel analytics: record each step reached (step 1 = page visit).
+  useEffect(() => {
+    if (step > 1) track("devis_step", {step});
+  }, [step]);
+
   const fileCountByCategory = useMemo(() => {
     return files.reduce<Record<FileCategory, number>>(
       (acc, item) => {
@@ -403,6 +409,10 @@ export default function DevisForm() {
         throw new Error(data.message || "Impossible d’envoyer votre demande.");
       }
 
+      track("devis_submit", {
+        project_type: values.projectType || null,
+        files: files.length,
+      });
       setSuccess(true);
       setValues(initialValues);
       setFiles([]);
@@ -416,6 +426,7 @@ export default function DevisForm() {
         }
       }
     } catch (error) {
+      track("devis_error");
       setErrorMessage(
         error instanceof Error
           ? error.message
