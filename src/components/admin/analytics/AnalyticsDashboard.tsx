@@ -5,7 +5,6 @@ import Link from "next/link";
 import {useEffect, useState, useSyncExternalStore, type ReactNode} from "react";
 import {
   ArrowDownRight,
-  ArrowLeft,
   ArrowUpRight,
   Download,
   Lightbulb,
@@ -535,16 +534,13 @@ export default function AnalyticsDashboard({report, range}: {report: AnalyticsRe
   ];
 
   return (
-    <main className="min-h-screen bg-neutral-50 text-neutral-950">
+    <div className="text-neutral-950">
       <div className="mx-auto max-w-7xl px-4 py-8 md:px-8 md:py-10">
         {/* Header */}
-        <header className="mb-6 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <header className="mb-6 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div>
-            <Link href="/admin" className="mb-3 inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-900">
-              <ArrowLeft className="h-4 w-4" aria-hidden /> Dashboard
-            </Link>
-            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Analyse du trafic</h1>
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-500">
+            <h2 className="sr-only">Analyse du trafic</h2>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-500">
               <span>{periodLabel}</span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-neutral-700">
                 <LiveDot active={realtime.visitors > 0} />
@@ -560,6 +556,7 @@ export default function AnalyticsDashboard({report, range}: {report: AnalyticsRe
                 <Link
                   key={r.key}
                   href={`/admin/analytics?range=${r.key}`}
+                  scroll={false}
                   aria-current={r.key === range ? "page" : undefined}
                   className={`whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition ${
                     r.key === range ? "bg-neutral-950 text-white" : "text-neutral-600 hover:text-neutral-950"
@@ -755,7 +752,7 @@ export default function AnalyticsDashboard({report, range}: {report: AnalyticsRe
           <OptOutToggle />
         </footer>
       </div>
-    </main>
+    </div>
   );
 }
 

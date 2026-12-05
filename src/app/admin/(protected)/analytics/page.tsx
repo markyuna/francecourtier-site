@@ -45,9 +45,9 @@ export default async function AnalyticsPage({
   if (error) {
     const missing = error.code === "PGRST202" || error.code === "42883" || error.code === "42P01";
     return (
-      <main className="min-h-screen bg-neutral-50 px-6 py-16">
+      <div className="px-4 py-10 md:px-8">
         <div className="mx-auto max-w-2xl rounded-[28px] border border-neutral-200 bg-white p-8 shadow-sm">
-          <h1 className="text-2xl font-semibold text-neutral-950">Analyse du trafic indisponible</h1>
+          <h2 className="text-2xl font-semibold text-neutral-950">Analyse du trafic indisponible</h2>
           {missing ? (
             <p className="mt-3 text-neutral-600">
               Les tables d’analytics n’existent pas encore. Exécutez la migration{" "}
@@ -58,7 +58,7 @@ export default async function AnalyticsPage({
             <p className="mt-3 text-neutral-600">Impossible de charger les statistiques : {error.message}</p>
           )}
         </div>
-      </main>
+      </div>
     );
   }
 
