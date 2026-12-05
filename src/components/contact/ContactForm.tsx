@@ -1,7 +1,8 @@
 "use client";
 
 import {useState} from "react";
-import {CheckCircle2, Loader2, AlertCircle} from "lucide-react";
+import {AnimatePresence, motion} from "framer-motion";
+import {CheckCircle2, Loader2, AlertCircle, Send} from "lucide-react";
 import clsx from "clsx";
 import {track} from "@/lib/analytics/client";
 
@@ -92,7 +93,7 @@ export default function ContactForm() {
           value={formData.name}
           onChange={handleChange}
           placeholder="Votre nom"
-          className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 outline-none transition-all duration-300 placeholder:text-neutral-400 focus:border-[#c9793f] focus:ring-4 focus:ring-[#c9793f]/10"
+          className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 outline-none transition-all duration-300 placeholder:text-neutral-400 focus:border-amber-500 focus:ring-4 focus:ring-amber-400/20"
         />
       </div>
 
@@ -108,7 +109,7 @@ export default function ContactForm() {
           value={formData.email}
           onChange={handleChange}
           placeholder="exemple@email.com"
-          className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 outline-none transition-all duration-300 placeholder:text-neutral-400 focus:border-[#c9793f] focus:ring-4 focus:ring-[#c9793f]/10"
+          className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 outline-none transition-all duration-300 placeholder:text-neutral-400 focus:border-amber-500 focus:ring-4 focus:ring-amber-400/20"
         />
       </div>
 
@@ -123,7 +124,7 @@ export default function ContactForm() {
           value={formData.phone}
           onChange={handleChange}
           placeholder="06 00 00 00 00"
-          className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 outline-none transition-all duration-300 placeholder:text-neutral-400 focus:border-[#c9793f] focus:ring-4 focus:ring-[#c9793f]/10"
+          className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 outline-none transition-all duration-300 placeholder:text-neutral-400 focus:border-amber-500 focus:ring-4 focus:ring-amber-400/20"
         />
       </div>
 
@@ -139,7 +140,7 @@ export default function ContactForm() {
           value={formData.message}
           onChange={handleChange}
           placeholder="Décrivez votre besoin en quelques mots..."
-          className="w-full resize-none rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 outline-none transition-all duration-300 placeholder:text-neutral-400 focus:border-[#c9793f] focus:ring-4 focus:ring-[#c9793f]/10"
+          className="w-full resize-none rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 outline-none transition-all duration-300 placeholder:text-neutral-400 focus:border-amber-500 focus:ring-4 focus:ring-amber-400/20"
         />
       </div>
 
@@ -147,30 +148,42 @@ export default function ContactForm() {
         type="submit"
         disabled={loading}
         className={clsx(
-          "inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium text-white transition-all duration-300",
-          "bg-neutral-950 hover:bg-neutral-800",
+          "btn-shine inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold text-white transition-all duration-300",
+          "bg-gradient-to-r from-neutral-950 via-neutral-800 to-amber-800 shadow-[0_14px_40px_rgba(180,83,9,0.28)] hover:-translate-y-0.5",
           "disabled:cursor-not-allowed disabled:opacity-60",
         )}
       >
-        {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         {loading ? "Envoi en cours..." : "Envoyer ma demande"}
       </button>
 
-      {success && (
-        <div className="flex items-start gap-2 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            Votre demande a bien été envoyée. Nous vous répondrons rapidement.
-          </span>
-        </div>
-      )}
+      <AnimatePresence>
+        {success && (
+          <motion.div
+            initial={{opacity: 0, y: 10, scale: 0.97}}
+            animate={{opacity: 1, y: 0, scale: 1}}
+            exit={{opacity: 0}}
+            className="flex items-start gap-2 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Votre demande a bien été envoyée. Nous vous répondrons rapidement.
+            </span>
+          </motion.div>
+        )}
 
-      {errorMessage && (
-        <div className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
+        {errorMessage && (
+          <motion.div
+            initial={{opacity: 0, y: 10}}
+            animate={{opacity: 1, y: 0}}
+            exit={{opacity: 0}}
+            className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{errorMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </form>
   );
 }
