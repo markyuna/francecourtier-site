@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Quote, Star } from "lucide-react";
@@ -94,9 +94,6 @@ export default function TestimonialsSection() {
   const [loading, setLoading] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
 
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const animationRef = useRef<number | null>(null);
-  const lastTimeRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -146,57 +143,16 @@ export default function TestimonialsSection() {
         .slice(0, 12),
     [data]
   );
-  // Deux moitiés identiques (boucle sans coupure) ; on répète les avis pour que
-  // la piste déborde toujours de l'écran, même avec peu d'avis.
-  const loopedReviews = useMemo(() => {
+  // Les avis sont répétés pour que une moitié déborde toujours de l'écran ;
+  // la piste contient deux moitiés identiques (boucle CSS sans coupure).
+  const half = useMemo(() => {
     if (displayedReviews.length === 0) return [];
     const repeats = Math.max(1, Math.ceil(6 / displayedReviews.length));
-    const half = Array.from({ length: repeats }).flatMap(() => displayedReviews);
-    return [...half, ...half];
+    return Array.from({ length: repeats }).flatMap(() => displayedReviews);
   }, [displayedReviews]);
 
-  useEffect(() => {
-    const container = trackRef.current;
-
-    if (!container || loading || displayedReviews.length <= 1) return;
-
-    const speed = 28;
-
-    const step = (timestamp: number) => {
-      if (!container) return;
-
-      if (lastTimeRef.current == null) {
-        lastTimeRef.current = timestamp;
-      }
-
-      const delta = (timestamp - lastTimeRef.current) / 1000;
-      lastTimeRef.current = timestamp;
-
-      if (!isPaused) {
-        container.scrollLeft += speed * delta;
-
-        const resetPoint = container.scrollWidth / 2;
-        if (container.scrollLeft >= resetPoint) {
-          container.scrollLeft -= resetPoint;
-        }
-      }
-
-      animationRef.current = window.requestAnimationFrame(step);
-    };
-
-    animationRef.current = window.requestAnimationFrame(step);
-
-    return () => {
-      if (animationRef.current) {
-        window.cancelAnimationFrame(animationRef.current);
-      }
-      animationRef.current = null;
-      lastTimeRef.current = null;
-    };
-  }, [displayedReviews.length, isPaused, loading]);
-
   return (
-    <section className="relative overflow-hidden py-20 md:py-24">
+    <section className="relative overflow-hidden py-14 md:py-24">
       <div className="pointer-events-none absolute inset-0">
         <div className="animate-float-slow absolute left-1/4 top-8 h-64 w-64 rounded-full bg-amber-200/40 blur-3xl" />
         <div className="animate-float-slower absolute right-0 top-16 h-72 w-72 rounded-full bg-rose-200/30 blur-3xl" />
@@ -232,7 +188,7 @@ export default function TestimonialsSection() {
           </p>
         </div>
 
-        <div className="mt-14 grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="mt-10 grid gap-6 md:mt-14 xl:grid-cols-[320px_minmax(0,1fr)]">
           <motion.aside
             initial={{ opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -297,69 +253,77 @@ export default function TestimonialsSection() {
               </div>
             ) : displayedReviews.length > 0 ? (
               <div
-                ref={trackRef}
-                className="flex gap-6 overflow-x-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="overflow-hidden pb-4 motion-reduce:overflow-x-auto"
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
                 onTouchStart={() => setIsPaused(true)}
                 onTouchEnd={() => setIsPaused(false)}
+                onTouchCancel={() => setIsPaused(false)}
               >
-                {loopedReviews.map((review, index) => (
-                  <motion.article
-                    key={`${review.author}-${index}`}
-                    initial={{ opacity: 0, y: 30, scale: 0.96 }}
-                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{
-                      duration: 0.5,
-                      delay: Math.min(index, 5) * 0.08,
-                      ease: "easeOut",
-                    }}
-                    className="group relative min-w-[300px] max-w-[340px] flex-1 overflow-hidden rounded-[30px] bg-[#2a2a2d] p-6 text-white shadow-[0_20px_50px_rgba(17,17,17,0.08)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_rgba(17,17,17,0.22)]"
-                  >
-                    <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${cardAccents[index % cardAccents.length]}`} />
-                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.12),transparent_30%)] opacity-80" />
+                <div
+                  className="animate-marquee flex w-max motion-reduce:animate-none"
+                  style={{
+                    animationDuration: `${half.length * 7}s`,
+                    animationPlayState: isPaused ? "paused" : "running",
+                  }}
+                >
+                  {[0, 1].map((copy) => (
+                    <div
+                      key={copy}
+                      className="flex gap-4 pr-4 sm:gap-6 sm:pr-6"
+                      aria-hidden={copy === 1}
+                    >
+                      {half.map((review, index) => (
+                        <article
+                          key={`${copy}-${review.author}-${index}`}
+                          className="group relative w-[82vw] max-w-[340px] shrink-0 overflow-hidden rounded-[26px] bg-[#2a2a2d] p-5 text-white shadow-[0_20px_50px_rgba(17,17,17,0.08)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_rgba(17,17,17,0.22)] sm:w-[320px] sm:rounded-[30px] sm:p-6"
+                        >
+                          <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${cardAccents[index % cardAccents.length]}`} />
+                          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.12),transparent_30%)] opacity-80" />
 
-                    <div className="relative z-10">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex min-w-0 items-center gap-3">
-                          {review.authorPhoto ? (
-                            <img
-                              src={review.authorPhoto}
-                              alt={review.author}
-                              className="h-11 w-11 rounded-full object-cover"
-                              loading="lazy"
-                              referrerPolicy="no-referrer"
-                            />
-                          ) : (
-                            <div className={`flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br ${cardAccents[index % cardAccents.length]} text-sm font-semibold text-white`}>
-                              {review.author.charAt(0).toUpperCase()}
+                          <div className="relative z-10">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex min-w-0 items-center gap-3">
+                                {review.authorPhoto ? (
+                                  <img
+                                    src={review.authorPhoto}
+                                    alt={review.author}
+                                    className="h-10 w-10 shrink-0 rounded-full object-cover sm:h-11 sm:w-11"
+                                    loading="lazy"
+                                    referrerPolicy="no-referrer"
+                                  />
+                                ) : (
+                                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${cardAccents[index % cardAccents.length]} text-sm font-semibold text-white sm:h-11 sm:w-11`}>
+                                    {review.author.charAt(0).toUpperCase()}
+                                  </div>
+                                )}
+
+                                <div className="min-w-0">
+                                  <p className="truncate text-base font-semibold sm:text-lg">
+                                    {review.author}
+                                  </p>
+                                  <p className="text-sm text-white/55">
+                                    {review.relativePublishTimeDescription}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <Quote className="h-6 w-6 shrink-0 text-amber-300/40 transition duration-500 group-hover:rotate-12 group-hover:text-amber-300/80" />
                             </div>
-                          )}
 
-                          <div className="min-w-0">
-                            <p className="truncate text-lg font-semibold">
-                              {review.author}
-                            </p>
-                            <p className="text-sm text-white/55">
-                              {review.relativePublishTimeDescription}
+                            <div className="mt-4 sm:mt-5">
+                              <Stars value={review.rating} />
+                            </div>
+
+                            <p className="mt-4 line-clamp-6 whitespace-normal text-[15px] leading-7 text-white/90 sm:mt-5 sm:text-base sm:leading-8">
+                              {review.text}
                             </p>
                           </div>
-                        </div>
-
-                        <Quote className="h-6 w-6 shrink-0 text-amber-300/40 transition duration-500 group-hover:rotate-12 group-hover:text-amber-300/80" />
-                      </div>
-
-                      <div className="mt-5">
-                        <Stars value={review.rating} />
-                      </div>
-
-                      <p className="mt-5 line-clamp-6 text-base leading-8 text-white/92">
-                        {review.text}
-                      </p>
+                        </article>
+                      ))}
                     </div>
-                  </motion.article>
-                ))}
+                  ))}
+                </div>
               </div>
             ) : (
               <div className="rounded-[30px] border border-black/5 bg-white/80 p-8 text-center shadow-[0_20px_60px_rgba(17,17,17,0.06)]">
