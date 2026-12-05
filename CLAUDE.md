@@ -39,7 +39,7 @@ There is no test runner configured in this project.
 - Quote requests (`devis`) are submitted via `POST /api/devis` (`src/app/api/devis/route.ts`): parses `FormData`, inserts into the `devis_requests` table, uploads any attached files to the `devis-documents` Supabase Storage bucket under `devis/{devisId}/...`, then inserts rows into `devis_request_files`. Types for the shape of a devis + its files live in `src/types/devis.ts`.
 - The admin dashboard (`src/app/admin/(protected)/devis/page.tsx`) reads directly from Supabase server-side (`export const dynamic = "force-dynamic"`) and generates 30-minute signed URLs for each file via `getSupabaseAdmin().storage.from("devis-documents").createSignedUrl(...)`. Status changes (`new` / `in_review` / `completed` / `accepted` / `cancelled` / `archived`, defined as `DEVIS_STATUSES` in `src/types/devis.ts`; must match the `devis_requests_status_check` constraint in `supabase/migrations/`) go through the `updateDevisStatus` Server Action in `src/app/admin/(protected)/devis/actions.ts`, which validates input, updates the row and calls `refresh()` from `next/cache`; the dashboard applies the change optimistically with `useOptimistic`. Like the page itself, the action has no auth check yet.
 - `POST /api/contact` sends email via Resend (`RESEND_API_KEY`), constructing its own `Resend` client inline and manually HTML-escaping user input before interpolating into the email body — follow the same `escapeHtml` pattern if adding new email templates.
-- `GET /api/google-reviews` proxies the Google Places API (`GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`) and reshapes the response into a smaller `GoogleReviewsApiResponse`; consumed client-side by `TestimonialsSection` on the home page.
+- Google reviews: `src/lib/google-reviews.ts` (`getGoogleReviews()`) fetches **all** reviews through the Google Business Profile API (OAuth refresh token, paginated, cached 1 h) and falls back to the Places API (5 reviews max) if the OAuth/Business env vars are missing. `GET /api/google-reviews` exposes it; `TestimonialsSection` (home carousel, up to 12 reviews rated ≥ 4 with text) consumes it, and `/avis` (`src/app/(site)/avis/page.tsx`) renders every review server-side.
 
 ### Analytics (first-party, cookieless)
 
@@ -51,7 +51,7 @@ There is no test runner configured in this project.
 
 ### Required environment variables
 
-`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`, `RESEND_API_KEY` (optional: `ANALYTICS_SALT`) — see `.env.example`, copy to `.env.local`.
+`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`, `RESEND_API_KEY` (optional: `ANALYTICS_SALT`; for all Google reviews: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_BUSINESS_ACCOUNT_ID`, `GOOGLE_BUSINESS_LOCATION_ID`, `GOOGLE_MAPS_REVIEWS_URL`) — see `.env.example`, copy to `.env.local`.
 
 ### UI conventions
 

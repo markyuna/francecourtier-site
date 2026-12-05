@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Quote, Star } from "lucide-react";
 
@@ -14,6 +15,7 @@ type Review = {
   text: string;
   relativePublishTimeDescription: string;
   publishTime: string | null;
+  reply?: string | null;
 };
 
 type ReviewsResponse = {
@@ -129,7 +131,13 @@ export default function TestimonialsSection() {
     };
   }, []);
 
-  const displayedReviews = useMemo(() => data?.reviews?.slice(0, 5) ?? [], [data]);
+  const displayedReviews = useMemo(
+    () =>
+      (data?.reviews ?? [])
+        .filter((review) => review.text.trim().length > 0 && review.rating >= 4)
+        .slice(0, 12),
+    [data]
+  );
   const loopedReviews = useMemo(
     () => [...displayedReviews, ...displayedReviews],
     [displayedReviews]
@@ -237,16 +245,14 @@ export default function TestimonialsSection() {
                   {data?.userRatingCount ?? 0} {t.countSuffix}
                 </p>
 
-                {data?.googleMapsUri ? (
-                  <a
-                    href={data.googleMapsUri}
-                    target="_blank"
-                    rel="noreferrer"
+                {data ? (
+                  <Link
+                    href="/avis"
                     className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[#4b83ea] px-5 py-3 text-sm font-medium text-white shadow-[0_12px_30px_rgba(75,131,234,0.25)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_38px_rgba(75,131,234,0.28)]"
                   >
                     {t.cta}
                     <ArrowUpRight className="h-4 w-4" />
-                  </a>
+                  </Link>
                 ) : null}
               </>
             )}
