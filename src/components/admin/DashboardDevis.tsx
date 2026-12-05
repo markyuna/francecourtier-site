@@ -203,23 +203,8 @@ export default function DashboardDevis({
   }, [optimisticDevis]);
 
   return (
-    <main className="min-h-screen bg-[linear-gradient(to_bottom,#fffaf5,#fff7f1,#ffffff)] px-4 py-8 md:px-6 lg:px-10">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <section className="space-y-3">
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-neutral-500">
-            Admin · Devis
-          </p>
-
-          <h1 className="text-3xl font-semibold tracking-tight text-neutral-950 md:text-4xl">
-            Demandes de devis
-          </h1>
-
-          <p className="max-w-3xl text-sm leading-7 text-neutral-600 md:text-base">
-            Consultez les demandes envoyées par les clients, leurs informations
-            principales et les documents transmis.
-          </p>
-        </section>
-
+    <div className="mx-auto max-w-7xl px-4 py-8 md:px-8 md:py-10">
+      <div className="space-y-6">
         <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-[28px] border border-neutral-200 bg-white p-6 shadow-sm">
             <p className="text-sm text-neutral-500">Total demandes</p>
@@ -561,6 +546,6 @@ export default function DashboardDevis({
           </section>
         )}
       </div>
-    </main>
+    </div>
   );
 }
