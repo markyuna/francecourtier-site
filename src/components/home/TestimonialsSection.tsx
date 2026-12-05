@@ -245,9 +245,11 @@ export default function TestimonialsSection() {
                   </span>
                 </div>
 
-                <p className="mt-2 text-sm text-neutral-600">
-                  {data?.userRatingCount ?? 0} {t.countSuffix}
-                </p>
+                {data?.userRatingCount ? (
+                  <p className="mt-2 text-sm text-neutral-600">
+                    {data.userRatingCount} {t.countSuffix}
+                  </p>
+                ) : null}
 
                 {data ? (
                   <Link

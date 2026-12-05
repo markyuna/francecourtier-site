@@ -252,7 +252,7 @@ export async function getGoogleReviews(): Promise<GoogleReviewsData | null> {
   return {
     name: "France Courtier",
     rating: STATIC_RATING,
-    userRatingCount: STATIC_REVIEW_COUNT || STATIC_REVIEWS.length,
+    userRatingCount: STATIC_REVIEW_COUNT,
     googleMapsUri: STATIC_MAPS_URL,
     reviews: STATIC_REVIEWS,
     source: "static",

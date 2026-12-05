@@ -49,9 +49,11 @@ export default async function AvisPage() {
                   {data.rating ? data.rating.toFixed(1) : "-"}
                 </span>
               </div>
-              <p className="text-sm text-neutral-600">
-                {data.userRatingCount} avis Google
-              </p>
+              {data.userRatingCount ? (
+                <p className="text-sm text-neutral-600">
+                  {data.userRatingCount} avis Google
+                </p>
+              ) : null}
               {data.googleMapsUri ? (
                 <a
                   href={data.googleMapsUri}
