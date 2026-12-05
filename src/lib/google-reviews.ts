@@ -1,3 +1,10 @@
+import {
+  STATIC_MAPS_URL,
+  STATIC_RATING,
+  STATIC_REVIEWS,
+  STATIC_REVIEW_COUNT,
+} from "@/data/google-reviews-static";
+
 // Récupération des avis Google de France Courtier.
 //
 // Source principale : Google Business Profile API (tous les avis, paginés).
@@ -21,7 +28,7 @@ export type GoogleReviewsData = {
   userRatingCount: number;
   googleMapsUri: string | null;
   reviews: PublicGoogleReview[];
-  source: "business-profile" | "places";
+  source: "business-profile" | "places" | "static";
 };
 
 const REVALIDATE_SECONDS = 60 * 60; // 1 h
@@ -233,9 +240,21 @@ export async function getGoogleReviews(): Promise<GoogleReviewsData | null> {
   }
 
   try {
-    return await fetchFromPlaces();
+    const places = await fetchFromPlaces();
+    if (places) return places;
   } catch (error) {
     console.error("Places fetch failed:", error);
-    return null;
   }
+
+  // Dernier repli : avis copiés à la main dans src/data/google-reviews-static.ts.
+  if (STATIC_REVIEWS.length === 0) return null;
+
+  return {
+    name: "France Courtier",
+    rating: STATIC_RATING,
+    userRatingCount: STATIC_REVIEW_COUNT || STATIC_REVIEWS.length,
+    googleMapsUri: STATIC_MAPS_URL,
+    reviews: STATIC_REVIEWS,
+    source: "static",
+  };
 }

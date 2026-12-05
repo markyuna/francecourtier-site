@@ -138,10 +138,14 @@ export default function TestimonialsSection() {
         .slice(0, 12),
     [data]
   );
-  const loopedReviews = useMemo(
-    () => [...displayedReviews, ...displayedReviews],
-    [displayedReviews]
-  );
+  // Deux moitiés identiques (boucle sans coupure) ; on répète les avis pour que
+  // la piste déborde toujours de l'écran, même avec peu d'avis.
+  const loopedReviews = useMemo(() => {
+    if (displayedReviews.length === 0) return [];
+    const repeats = Math.max(1, Math.ceil(6 / displayedReviews.length));
+    const half = Array.from({ length: repeats }).flatMap(() => displayedReviews);
+    return [...half, ...half];
+  }, [displayedReviews]);
 
   useEffect(() => {
     const container = trackRef.current;
