@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## ⚠️ Next.js 16 — do not rely on training data
 
-This repo runs **Next.js 16.2.4** with **React 19**, which has breaking changes vs. what most training data assumes. Before writing App Router / routing / data-fetching code, check `node_modules/next/dist/docs/` (topics organized under `01-app/`, `02-pages/`, `03-architecture/`, `04-community/`).
+This repo runs **Next.js 16.5** with **React 19.3**, which has breaking changes vs. what most training data assumes. Before writing App Router / routing / data-fetching code, check `node_modules/next/dist/docs/` (topics organized under `01-app/`, `02-pages/`, `03-architecture/`, `04-community/`).
 
 The one that bites most often: **Middleware is renamed Proxy.** There is no `middleware.ts` convention — request interception would live in `src/proxy.ts`, exporting a `proxy` function (or default export) instead of `middleware`. This project currently has no proxy file (single-locale site, nothing to intercept), but add one there if request-level logic is ever needed. See `node_modules/next/dist/docs/01-app/01-getting-started/16-proxy.md`.
 
@@ -34,15 +34,16 @@ There is no test runner configured in this project.
 
 ### Data flow
 
-- `src/lib/supabase.ts` exports a single `supabaseAdmin` client built with the **service role key** — it has no RLS restriction and is safe to use server-side only (API routes, server components). Never import it into client components.
+- `src/lib/supabase.ts` exports `getSupabaseAdmin()`, a lazily-created client built with the **secret key** (`SUPABASE_SECRET_KEY`) — it bypasses RLS and is safe to use server-side only (API routes, server components). Never import it into client components. It is created on first call, not at import, so `next build` doesn't need Supabase env vars.
+- The database schema (tables `devis_requests` / `devis_request_files`, RLS, the private `devis-documents` bucket) lives in `supabase/migrations/`. The project has its own dedicated Supabase project; it no longer shares one with other sites. Apply new migrations in the Supabase SQL editor.
 - Quote requests (`devis`) are submitted via `POST /api/devis` (`src/app/api/devis/route.ts`): parses `FormData`, inserts into the `devis_requests` table, uploads any attached files to the `devis-documents` Supabase Storage bucket under `devis/{devisId}/...`, then inserts rows into `devis_request_files`. Types for the shape of a devis + its files live in `src/types/devis.ts`.
-- The admin dashboard (`src/app/admin/(protected)/devis/page.tsx`) reads directly from Supabase server-side (`export const dynamic = "force-dynamic"`) and generates 30-minute signed URLs for each file via `supabaseAdmin.storage.from("devis-documents").createSignedUrl(...)`.
+- The admin dashboard (`src/app/admin/(protected)/devis/page.tsx`) reads directly from Supabase server-side (`export const dynamic = "force-dynamic"`) and generates 30-minute signed URLs for each file via `getSupabaseAdmin().storage.from("devis-documents").createSignedUrl(...)`.
 - `POST /api/contact` sends email via Resend (`RESEND_API_KEY`), constructing its own `Resend` client inline and manually HTML-escaping user input before interpolating into the email body — follow the same `escapeHtml` pattern if adding new email templates.
 - `GET /api/google-reviews` proxies the Google Places API (`GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`) and reshapes the response into a smaller `GoogleReviewsApiResponse`; consumed client-side by `TestimonialsSection` on the home page.
 
 ### Required environment variables
 
-`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`, `RESEND_API_KEY` — see `.env.example`, copy to `.env.local`.
+`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`, `RESEND_API_KEY` — see `.env.example`, copy to `.env.local`.
 
 ### UI conventions
 

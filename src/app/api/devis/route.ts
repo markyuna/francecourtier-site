@@ -1,6 +1,6 @@
 // src/app/api/devis/route.ts
 import {NextRequest, NextResponse} from "next/server";
-import {supabaseAdmin} from "@/lib/supabase";
+import {getSupabaseAdmin} from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
       accept_privacy: acceptPrivacy,
     };
 
-    const {data: devis, error: devisError} = await supabaseAdmin
+    const {data: devis, error: devisError} = await getSupabaseAdmin()
       .from("devis_requests")
       .insert(requestPayload)
       .select("id")
@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
       const fileName = `${uniqueSuffix}.${extension}`;
       const filePath = `devis/${devisId}/${fileName}`;
 
-      const {error: uploadError} = await supabaseAdmin.storage
+      const {error: uploadError} = await getSupabaseAdmin().storage
         .from("devis-documents")
         .upload(filePath, buffer, {
           contentType: file.type || "application/octet-stream",
@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
 
       const {
         data: {publicUrl},
-      } = supabaseAdmin.storage.from("devis-documents").getPublicUrl(filePath);
+      } = getSupabaseAdmin().storage.from("devis-documents").getPublicUrl(filePath);
 
       fileInserts.push({
         devis_request_id: devisId,
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (fileInserts.length > 0) {
-      const {error: filesError} = await supabaseAdmin
+      const {error: filesError} = await getSupabaseAdmin()
         .from("devis_request_files")
         .insert(fileInserts);
 

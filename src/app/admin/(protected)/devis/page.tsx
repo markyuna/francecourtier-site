@@ -1,5 +1,5 @@
 // src/app/admin/(protected)/devis/page.tsx
-import {supabaseAdmin} from "@/lib/supabase";
+import {getSupabaseAdmin} from "@/lib/supabase";
 import DashboardDevis from "@/components/admin/DashboardDevis";
 import type {DevisRequest, DevisRequestFile} from "@/types/devis";
 
@@ -39,7 +39,7 @@ type RawDevisRow = {
 };
 
 async function getSignedFileUrl(path: string) {
-  const {data, error} = await supabaseAdmin.storage
+  const {data, error} = await getSupabaseAdmin().storage
     .from("devis-documents")
     .createSignedUrl(path, 60 * 30);
 
@@ -55,7 +55,7 @@ async function getDevis(): Promise<{
   errorMessage: string | null;
 }> {
   try {
-    const {data, error} = await supabaseAdmin
+    const {data, error} = await getSupabaseAdmin()
       .from("devis_requests")
       .select(
         `
