@@ -1,7 +1,7 @@
 // src/components/admin/DashboardDevis.tsx
 "use client";
 
-import {useMemo, useState} from "react";
+import {useMemo, useOptimistic, useState, useTransition} from "react";
 import {
   CalendarDays,
   ChevronDown,
@@ -9,13 +9,15 @@ import {
   CircleDollarSign,
   FileText,
   FolderOpen,
+  Loader2,
   Mail,
   Phone,
   Search,
   User2,
 } from "lucide-react";
 
-import type {DevisRequest} from "@/types/devis";
+import {updateDevisStatus} from "@/app/admin/(protected)/devis/actions";
+import {DEVIS_STATUSES, type DevisRequest, type DevisStatus} from "@/types/devis";
 
 type DashboardDevisProps = {
   devis: DevisRequest[];
@@ -102,6 +104,10 @@ function getStatusStyles(status: string) {
       return "bg-emerald-100 text-emerald-700 border-emerald-200";
     case "in_review":
       return "bg-amber-100 text-amber-700 border-amber-200";
+    case "accepted":
+      return "bg-violet-100 text-violet-700 border-violet-200";
+    case "cancelled":
+      return "bg-red-100 text-red-700 border-red-200";
     case "archived":
       return "bg-neutral-200 text-neutral-700 border-neutral-300";
     default:
@@ -115,6 +121,10 @@ function formatStatus(status: string) {
       return "En cours";
     case "completed":
       return "Traité";
+    case "accepted":
+      return "Accepté";
+    case "cancelled":
+      return "Annulé";
     case "archived":
       return "Archivé";
     default:
@@ -129,11 +139,36 @@ export default function DashboardDevis({
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [openId, setOpenId] = useState<number | null>(devis[0]?.id ?? null);
+  const [pendingId, setPendingId] = useState<number | null>(null);
+  const [statusError, setStatusError] = useState<{id: number; message: string} | null>(
+    null,
+  );
+  const [, startTransition] = useTransition();
+  const [optimisticDevis, setOptimisticStatus] = useOptimistic(
+    devis,
+    (state, update: {id: number; status: DevisStatus}) =>
+      state.map((item) =>
+        item.id === update.id ? {...item, status: update.status} : item,
+      ),
+  );
+
+  function handleStatusChange(id: number, status: DevisStatus) {
+    setStatusError(null);
+    setPendingId(id);
+    startTransition(async () => {
+      setOptimisticStatus({id, status});
+      const result = await updateDevisStatus(id, status);
+      if (!result.ok) {
+        setStatusError({id, message: result.error});
+      }
+      setPendingId(null);
+    });
+  }
 
   const filteredDevis = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
-    return devis.filter((item) => {
+    return optimisticDevis.filter((item) => {
       const matchesStatus =
         statusFilter === "all" ? true : item.status === statusFilter;
 
@@ -153,19 +188,19 @@ export default function DashboardDevis({
 
       return matchesStatus && matchesQuery;
     });
-  }, [devis, query, statusFilter]);
+  }, [optimisticDevis, query, statusFilter]);
 
   const stats = useMemo(() => {
     return {
-      total: devis.length,
-      newCount: devis.filter((item) => item.status === "new").length,
-      inReview: devis.filter((item) => item.status === "in_review").length,
-      files: devis.reduce(
+      total: optimisticDevis.length,
+      newCount: optimisticDevis.filter((item) => item.status === "new").length,
+      inReview: optimisticDevis.filter((item) => item.status === "in_review").length,
+      files: optimisticDevis.reduce(
         (sum, item) => sum + item.devis_request_files.length,
         0,
       ),
     };
-  }, [devis]);
+  }, [optimisticDevis]);
 
   return (
     <main className="min-h-screen bg-[linear-gradient(to_bottom,#fffaf5,#fff7f1,#ffffff)] px-4 py-8 md:px-6 lg:px-10">
@@ -233,6 +268,8 @@ export default function DashboardDevis({
               <option value="new">Nouveaux</option>
               <option value="in_review">En cours</option>
               <option value="completed">Traités</option>
+              <option value="accepted">Acceptés</option>
+              <option value="cancelled">Annulés</option>
               <option value="archived">Archivés</option>
             </select>
           </div>
@@ -332,6 +369,53 @@ export default function DashboardDevis({
 
                   {isOpen ? (
                     <div className="border-t border-neutral-200 px-5 py-6 md:px-6">
+                      <div className="mb-6 rounded-[24px] border border-neutral-200 bg-neutral-50 p-4">
+                        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-neutral-900">
+                              Statut de la demande
+                            </p>
+                            {pendingId === item.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+                            ) : null}
+                          </div>
+
+                          <div
+                            role="radiogroup"
+                            aria-label="Statut de la demande"
+                            className="flex flex-wrap gap-2"
+                          >
+                            {DEVIS_STATUSES.map((status) => {
+                              const isActive = item.status === status;
+
+                              return (
+                                <button
+                                  key={status}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={isActive}
+                                  disabled={isActive || pendingId === item.id}
+                                  onClick={() => handleStatusChange(item.id, status)}
+                                  className={cn(
+                                    "rounded-full border px-4 py-2 text-xs font-semibold transition",
+                                    isActive
+                                      ? getStatusStyles(status)
+                                      : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:text-neutral-900",
+                                    pendingId === item.id && !isActive && "opacity-50",
+                                  )}
+                                >
+                                  {formatStatus(status)}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {statusError?.id === item.id ? (
+                          <p className="mt-3 text-sm text-red-600">{statusError.message}</p>
+                        ) : null}
+                      </div>
+
                       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
                         <div className="space-y-6">
                           <div className="grid gap-4 md:grid-cols-2">
