@@ -104,6 +104,10 @@ function getStatusStyles(status: string) {
       return "bg-emerald-100 text-emerald-700 border-emerald-200";
     case "in_review":
       return "bg-amber-100 text-amber-700 border-amber-200";
+    case "accepted":
+      return "bg-violet-100 text-violet-700 border-violet-200";
+    case "cancelled":
+      return "bg-red-100 text-red-700 border-red-200";
     case "archived":
       return "bg-neutral-200 text-neutral-700 border-neutral-300";
     default:
@@ -117,6 +121,10 @@ function formatStatus(status: string) {
       return "En cours";
     case "completed":
       return "Traité";
+    case "accepted":
+      return "Accepté";
+    case "cancelled":
+      return "Annulé";
     case "archived":
       return "Archivé";
     default:
@@ -260,6 +268,8 @@ export default function DashboardDevis({
               <option value="new">Nouveaux</option>
               <option value="in_review">En cours</option>
               <option value="completed">Traités</option>
+              <option value="accepted">Acceptés</option>
+              <option value="cancelled">Annulés</option>
               <option value="archived">Archivés</option>
             </select>
           </div>
