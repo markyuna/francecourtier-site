@@ -12,12 +12,18 @@ import {
   Loader2,
   Mail,
   Phone,
+  Download,
   Search,
   User2,
 } from "lucide-react";
 
 import {updateDevisStatus} from "@/app/admin/(protected)/devis/actions";
-import {DEVIS_STATUSES, type DevisRequest, type DevisStatus} from "@/types/devis";
+import {
+  DEVIS_STATUSES,
+  type DevisRequest,
+  type DevisRequestFile,
+  type DevisStatus,
+} from "@/types/devis";
 
 type DashboardDevisProps = {
   devis: DevisRequest[];
@@ -130,6 +136,113 @@ function formatStatus(status: string) {
     default:
       return "Nouveau";
   }
+}
+
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function DownloadOneButton({url, name}: {url: string; name: string}) {
+  const [loading, setLoading] = useState(false);
+
+  async function handle() {
+    setLoading(true);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("fetch failed");
+      saveBlob(await res.blob(), name);
+    } catch {
+      window.open(url, "_blank", "noreferrer");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handle}
+      disabled={loading}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-800 transition hover:border-neutral-300 disabled:opacity-60"
+    >
+      {loading ? (
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+      ) : (
+        <Download className="h-3.5 w-3.5" />
+      )}
+      Télécharger
+    </button>
+  );
+}
+
+function DownloadAllButton({
+  files,
+  zipName,
+}: {
+  files: DevisRequestFile[];
+  zipName: string;
+}) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function handle() {
+    setLoading(true);
+    setError(false);
+    try {
+      const {default: JSZip} = await import("jszip");
+      const zip = new JSZip();
+      const used = new Set<string>();
+      for (const file of files) {
+        if (!file.signed_url) continue;
+        const res = await fetch(file.signed_url);
+        if (!res.ok) throw new Error("fetch failed");
+        let name = file.file_name;
+        if (used.has(name)) {
+          const dot = name.lastIndexOf(".");
+          const base = dot > 0 ? name.slice(0, dot) : name;
+          const ext = dot > 0 ? name.slice(dot) : "";
+          let i = 2;
+          while (used.has(`${base} (${i})${ext}`)) i++;
+          name = `${base} (${i})${ext}`;
+        }
+        used.add(name);
+        zip.file(name, await res.blob());
+      }
+      saveBlob(await zip.generateAsync({type: "blob"}), `${zipName}.zip`);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      {error ? (
+        <span className="text-xs text-red-600">Échec du téléchargement</span>
+      ) : null}
+      <button
+        type="button"
+        onClick={handle}
+        disabled={loading}
+        className="inline-flex items-center gap-1.5 rounded-full bg-neutral-900 px-4 py-2 text-xs font-medium text-white transition hover:bg-neutral-700 disabled:opacity-60"
+      >
+        {loading ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <Download className="h-3.5 w-3.5" />
+        )}
+        Tout télécharger
+      </button>
+    </div>
+  );
 }
 
 export default function DashboardDevis({
@@ -483,10 +596,20 @@ export default function DashboardDevis({
                             <p className="text-sm font-medium text-neutral-900">
                               Documents transmis
                             </p>
-                            <span className="text-xs uppercase tracking-[0.18em] text-neutral-400">
-                              {item.devis_request_files.length} fichier
-                              {item.devis_request_files.length > 1 ? "s" : ""}
-                            </span>
+                            <div className="flex items-center gap-4">
+                              <span className="text-xs uppercase tracking-[0.18em] text-neutral-400">
+                                {item.devis_request_files.length} fichier
+                                {item.devis_request_files.length > 1 ? "s" : ""}
+                              </span>
+                              {item.devis_request_files.some((f) => f.signed_url) ? (
+                                <DownloadAllButton
+                                  files={item.devis_request_files}
+                                  zipName={`documents-${item.full_name
+                                    .trim()
+                                    .replace(/[^\p{L}\p{N}]+/gu, "-")}-${item.id}`}
+                                />
+                              ) : null}
+                            </div>
                           </div>
 
                           {item.devis_request_files.length === 0 ? (
@@ -518,14 +641,20 @@ export default function DashboardDevis({
                                     </div>
 
                                     {file.signed_url ? (
-                                      <a
-                                        href={file.signed_url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="inline-flex shrink-0 items-center rounded-full border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-800 transition hover:border-neutral-300"
-                                      >
-                                        Ouvrir
-                                      </a>
+                                      <div className="flex shrink-0 items-center gap-2">
+                                        <a
+                                          href={file.signed_url}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="inline-flex shrink-0 items-center rounded-full border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-800 transition hover:border-neutral-300"
+                                        >
+                                          Ouvrir
+                                        </a>
+                                        <DownloadOneButton
+                                          url={file.signed_url}
+                                          name={file.file_name}
+                                        />
+                                      </div>
                                     ) : (
                                       <span className="text-xs text-neutral-400">
                                         Indisponible
