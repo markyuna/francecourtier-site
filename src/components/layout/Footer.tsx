@@ -120,8 +120,23 @@ export default function Footer() {
 
         <div className="mt-12 flex flex-col gap-3 border-t border-black/5 pt-6 text-xs text-neutral-500 md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} France Courtier. Tous droits réservés.</p>
-          <p>Un crédit vous engage et doit être remboursé. Vérifiez vos capacités de remboursement avant de vous engager.</p>
+          <nav aria-label="Informations légales" className="flex gap-5">
+            <Link href="/mentions-legales" className="transition-colors hover:text-neutral-950">
+              Mentions légales
+            </Link>
+            <Link
+              href="/politique-de-confidentialite"
+              className="transition-colors hover:text-neutral-950"
+            >
+              Confidentialité
+            </Link>
+          </nav>
         </div>
+
+        <p className="mt-4 text-xs leading-relaxed text-neutral-400">
+          Un crédit vous engage et doit être remboursé. Vérifiez vos capacités de remboursement
+          avant de vous engager.
+        </p>
       </Container>
     </footer>
   );
