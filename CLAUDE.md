@@ -53,6 +53,10 @@ There is no test runner configured in this project.
 
 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_PLACE_ID`, `RESEND_API_KEY` (optional: `ANALYTICS_SALT`; for all Google reviews: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_BUSINESS_ACCOUNT_ID`, `GOOGLE_BUSINESS_LOCATION_ID`, `GOOGLE_MAPS_REVIEWS_URL`) — see `.env.example`, copy to `.env.local`.
 
+### Pending: legal data (TODO)
+
+`/mentions-legales` and `/politique-de-confidentialite` are live but several fields still render "À compléter" because the owner doesn't have the data yet. They are all `null` in `src/lib/legal.ts`: raison sociale, forme juridique, capital, SIRET, RCS, TVA, adresse du siège, directeur de la publication, n° ORIAS + catégories, assurance RCP, médiateur. Never invent values — ask the owner, fill them in `src/lib/legal.ts`, and remind them while any is still `null`. The privacy policy sets no retention period (needs a legal review).
+
 ### UI conventions
 
 - No shared `ui/` primitives — forms (`ContactForm`, `DevisForm`) use plain `<input>`/`<textarea>`/`<button>` styled inline with Tailwind, not a component library. Page-specific sections live under `src/components/{home,about,contact,devis,admin}/`.
