@@ -527,7 +527,7 @@ export default function AnalyticsDashboard({report, range}: {report: AnalyticsRe
       : `Du ${new Date(report.range.from).toLocaleDateString("fr-FR", dateFmt)} au ${new Date(report.range.to).toLocaleDateString("fr-FR", dateFmt)}`;
 
   const contactActions = [
-    {key: "devis", label: "Demandes de devis", value: kpis.devis_submits},
+    {key: "devis", label: "Demandes d'étude", value: kpis.devis_submits},
     {key: "contact", label: "Messages de contact", value: kpis.contact_submits},
     {key: "phone", label: "Clics sur le téléphone", value: kpis.phone_clicks},
     {key: "email", label: "Clics sur l’email", value: kpis.email_clicks},
