@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 
 import Container from "@/components/layout/Container";
+import WordReveal from "@/components/home/WordReveal";
+import {accents} from "@/lib/accents";
 
 const advantages = [
   {
@@ -86,6 +88,8 @@ export default function PretImmobilierPage() {
   return (
     <main className="relative overflow-hidden bg-[#f8f5ef] text-neutral-900">
       <div className="pointer-events-none absolute inset-0">
+        <div className="animate-float-slow absolute right-[12%] top-[10%] h-72 w-72 rounded-full bg-rose-200/30 blur-3xl" />
+        <div className="animate-float-slower absolute left-[8%] top-[55%] h-72 w-72 rounded-full bg-sky-200/25 blur-3xl" />
         <div className="absolute left-[-80px] top-[-40px] h-[360px] w-[360px] rounded-full bg-[#d9b374]/14 blur-3xl animate-[floatSlow_12s_ease-in-out_infinite]" />
         <div className="absolute right-[-80px] top-[120px] h-[340px] w-[340px] rounded-full bg-[#f0d9b0]/24 blur-3xl animate-[floatSlow_14s_ease-in-out_infinite_reverse]" />
         <div className="absolute bottom-[-120px] left-1/2 h-[360px] w-[360px] -translate-x-1/2 rounded-full bg-black/[0.03] blur-3xl" />
@@ -102,8 +106,9 @@ export default function PretImmobilierPage() {
                 </p>
               </div>
 
-              <h1 className="mt-6 animate-[fadeUp_0.9s_ease-out] text-4xl font-semibold tracking-tight text-neutral-950 md:text-5xl lg:text-6xl">
-                Prêt immobilier
+              <h1 className="mt-6 text-4xl font-semibold tracking-tight text-neutral-950 md:text-5xl lg:text-6xl">
+                <WordReveal text="Prêt" />{" "}
+                <WordReveal text="immobilier" className="text-gradient-animated" delay={0.15} />
               </h1>
 
               <p className="mt-6 max-w-xl animate-[fadeUp_1.05s_ease-out] text-lg leading-8 text-neutral-600">
@@ -114,7 +119,7 @@ export default function PretImmobilierPage() {
               <div className="mt-8 flex flex-col gap-4 sm:flex-row animate-[fadeUp_1.15s_ease-out]">
                 <Link
                   href="/contact"
-                  className="group inline-flex items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_16px_40px_rgba(17,17,17,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-neutral-800 hover:shadow-[0_20px_46px_rgba(17,17,17,0.22)]"
+                  className="group inline-flex items-center justify-center gap-2 btn-shine rounded-full bg-gradient-to-r from-neutral-950 via-neutral-800 to-amber-800 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_16px_40px_rgba(17,17,17,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-neutral-800 hover:shadow-[0_20px_46px_rgba(17,17,17,0.22)]"
                 >
                   Plus d&apos;informations
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
@@ -277,8 +282,8 @@ export default function PretImmobilierPage() {
                 className="group relative overflow-hidden rounded-[1.9rem] border border-black/5 bg-white/85 p-6 shadow-[0_16px_40px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#d8b170]/20 hover:shadow-[0_24px_56px_rgba(0,0,0,0.07)]"
                 style={{animation: `fadeUp 0.7s ease-out ${index * 0.08}s both`}}
               >
-                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#d8b170]/65 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fbf3e4] text-[#b1731b] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
+                <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accents[index % accents.length]}`} />
+                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${accents[index % accents.length]} text-white shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3`}>
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="mt-5 text-xl font-semibold text-neutral-950">
@@ -314,7 +319,7 @@ export default function PretImmobilierPage() {
                     className="rounded-[1.6rem] border border-white/10 bg-white/5 p-6 backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:bg-white/[0.07]"
                   >
                     <div className="flex items-center gap-4">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-[#e4bf7d]">
+                      <div className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${accents[index % accents.length]} text-white shadow-lg`}>
                         <Icon className="h-5 w-5" />
                       </div>
                       <span className="text-sm font-medium text-white/50">
@@ -352,13 +357,22 @@ export default function PretImmobilierPage() {
                 </p>
               </div>
 
+              <div className="flex flex-wrap gap-3 self-start">
               <Link
                 href="/contact"
-                className="group inline-flex items-center justify-center gap-2 self-start rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_16px_40px_rgba(17,17,17,0.16)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-neutral-800"
+                className="group inline-flex items-center justify-center gap-2 self-start btn-shine rounded-full bg-gradient-to-r from-neutral-950 via-neutral-800 to-amber-800 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_16px_40px_rgba(17,17,17,0.16)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-neutral-800"
               >
                 Nous contacter
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
               </Link>
+              <Link
+                href="/devis"
+                className="inline-flex items-center justify-center gap-2 self-start rounded-full border border-black/10 bg-white/80 px-6 py-3.5 text-sm font-medium text-neutral-800 shadow-sm backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-black/20"
+              >
+                Demander mon étude gratuite
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              </div>
             </div>
           </div>
         </Container>

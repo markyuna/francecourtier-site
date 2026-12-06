@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import WordReveal from "@/components/home/WordReveal";
+import {accents} from "@/lib/accents";
 import {
   ArrowRight,
   BadgeCheck,
@@ -125,6 +127,8 @@ export default function RachatCreditPage() {
   return (
     <main className="relative overflow-hidden bg-[#faf7f1] text-neutral-900">
       <div className="pointer-events-none absolute inset-0">
+        <div className="animate-float-slow absolute right-[12%] top-[10%] h-72 w-72 rounded-full bg-rose-200/30 blur-3xl" />
+        <div className="animate-float-slower absolute left-[8%] top-[55%] h-72 w-72 rounded-full bg-sky-200/25 blur-3xl" />
         <div className="absolute left-[-120px] top-[-40px] h-[360px] w-[360px] rounded-full bg-amber-200/30 blur-3xl animate-[floatSlow_14s_ease-in-out_infinite]" />
         <div className="absolute right-[-120px] top-[180px] h-[320px] w-[320px] rounded-full bg-orange-200/25 blur-3xl animate-[floatSlow_16s_ease-in-out_infinite_reverse]" />
         <div className="absolute bottom-[-120px] left-1/2 h-[340px] w-[340px] -translate-x-1/2 rounded-full bg-black/[0.03] blur-3xl" />
@@ -141,10 +145,8 @@ export default function RachatCreditPage() {
             </div>
 
             <h1 className="mt-6 max-w-3xl animate-[fadeUp_0.85s_ease-out] text-4xl font-semibold tracking-tight text-neutral-950 md:text-5xl lg:text-6xl lg:leading-[1.02]">
-              Regroupement de{" "}
-              <span className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-700 bg-clip-text text-transparent">
-                crédit
-              </span>
+              <WordReveal text="Regroupement de" />{" "}
+              <WordReveal text="crédit" className="text-gradient-animated" delay={0.2} />
             </h1>
 
             <p className="mt-6 max-w-2xl animate-[fadeUp_1s_ease-out] text-lg leading-8 text-neutral-600">
@@ -158,7 +160,7 @@ export default function RachatCreditPage() {
             <div className="mt-8 flex flex-wrap gap-3 animate-[fadeUp_1.18s_ease-out]">
               <Link
                 href="/contact"
-                className="group inline-flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_18px_42px_rgba(0,0,0,0.14)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-neutral-800"
+                className="group inline-flex items-center gap-2 btn-shine rounded-full bg-gradient-to-r from-neutral-950 via-neutral-800 to-amber-800 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_18px_42px_rgba(0,0,0,0.14)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-neutral-800"
               >
                 Plus d&apos;informations
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
@@ -361,9 +363,9 @@ export default function RachatCreditPage() {
                 className="group relative overflow-hidden rounded-[1.8rem] border border-black/5 bg-white p-6 shadow-[0_14px_50px_rgba(0,0,0,0.05)] transition-all duration-300 hover:-translate-y-1.5 hover:border-amber-200/40 hover:shadow-[0_22px_70px_rgba(0,0,0,0.08)]"
                 style={{animation: `fadeUp 0.75s ease-out ${index * 0.08}s both`}}
               >
-                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accents[index % accents.length]}`} />
 
-                <div className="inline-flex rounded-2xl bg-gradient-to-br from-amber-100 to-orange-100 p-3 text-amber-700 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
+                <div className={`inline-flex rounded-2xl bg-gradient-to-br ${accents[index % accents.length]} p-3 text-white shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3`}>
                   <Icon className="h-5 w-5" />
                 </div>
 
