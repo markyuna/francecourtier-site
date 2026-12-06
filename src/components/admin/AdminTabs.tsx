@@ -10,7 +10,7 @@ type Tab = {href: string; label: string; description: string; icon: LucideIcon};
 const TABS: Tab[] = [
   {
     href: "/admin/devis",
-    label: "Demandes de devis",
+    label: "Demandes d'étude",
     description: "Consultez et gérez les demandes clients",
     icon: FileText,
   },
