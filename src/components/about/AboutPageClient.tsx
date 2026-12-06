@@ -293,6 +293,7 @@ function PremiumCard({
 
 export default function AboutPageClient({content: t}: Props) {
   const shouldReduceMotion = useReducedMotion();
+  const [activeAdvantage, setActiveAdvantage] = useState(0);
 
   const quickStats = useMemo(
     () => [
@@ -472,29 +473,63 @@ export default function AboutPageClient({content: t}: Props) {
           </div>
         </Reveal>
 
-        <div className="mt-10 space-y-6">
+        <div className="mt-10">
+          <div
+            role="tablist"
+            aria-label={t.advantagesTitle}
+            className="grid grid-cols-3 gap-2 rounded-[28px] border border-black/5 bg-white/80 p-2 shadow-[0_12px_40px_rgba(0,0,0,0.04)] backdrop-blur md:gap-3 md:p-3"
+          >
+            {t.advantages.map((advantage, index) => {
+              const Icon = advantageIcons[index] ?? BadgeCheck;
+              const isActive = index === activeAdvantage;
+
+              return (
+                <button
+                  key={advantage.title}
+                  type="button"
+                  role="tab"
+                  id={`advantage-tab-${index}`}
+                  aria-selected={isActive}
+                  aria-controls={`advantage-panel-${index}`}
+                  onClick={() => setActiveAdvantage(index)}
+                  className={[
+                    "relative flex flex-col items-center justify-center gap-2 rounded-[20px] px-2 py-3 text-center text-[11px] font-semibold leading-tight transition-colors duration-300 sm:text-sm md:flex-row md:gap-3 md:px-5 md:py-4 md:text-base",
+                    isActive ? "text-white" : "text-neutral-600 hover:bg-[#faf7f2]",
+                  ].join(" ")}
+                >
+                  {isActive ? (
+                    <motion.span
+                      layoutId="advantage-active"
+                      transition={{type: "spring", stiffness: 380, damping: 32}}
+                      className={`absolute inset-0 rounded-[20px] bg-gradient-to-br ${accents[index % accents.length]} shadow-lg`}
+                    />
+                  ) : null}
+                  <Icon className="relative h-5 w-5 shrink-0" />
+                  <span className="relative">{advantage.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
           {t.advantages.map((advantage, index) => {
-            const Icon = advantageIcons[index] ?? BadgeCheck;
+            if (index !== activeAdvantage) return null;
             const accent = accents[index % accents.length];
 
             return (
-              <motion.article
+              <motion.div
                 key={advantage.title}
-                {...fadeUp(0.05)}
-                className="group relative overflow-hidden rounded-[34px] border border-black/5 bg-white p-7 shadow-[0_18px_50px_rgba(0,0,0,0.04)] transition-all duration-500 hover:border-[#c7a15b]/20 hover:shadow-[0_26px_70px_rgba(0,0,0,0.08)] md:p-10"
+                role="tabpanel"
+                id={`advantage-panel-${index}`}
+                aria-labelledby={`advantage-tab-${index}`}
+                initial={shouldReduceMotion ? false : {opacity: 0, y: 16}}
+                animate={{opacity: 1, y: 0}}
+                transition={{duration: 0.4, ease: [0.22, 1, 0.36, 1]}}
+                className="relative mt-6 overflow-hidden rounded-[34px] border border-black/5 bg-white p-6 shadow-[0_18px_50px_rgba(0,0,0,0.04)] md:p-10"
               >
-                <div className={`absolute inset-y-0 left-0 w-1 bg-gradient-to-b ${accent}`} />
+                <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accent}`} />
                 <div className="relative grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
                   <div>
-                    <div className="flex items-center gap-4">
-                      <div className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${accent} text-white shadow-lg`}>
-                        <Icon className="h-6 w-6" />
-                      </div>
-                      <span className="text-sm font-medium tracking-[0.18em] text-neutral-400">
-                        0{index + 1}
-                      </span>
-                    </div>
-                    <h3 className="mt-6 text-2xl font-semibold tracking-[-0.02em] text-neutral-950 md:text-3xl">
+                    <h3 className="text-2xl font-semibold tracking-[-0.02em] text-neutral-950 md:text-3xl">
                       {advantage.title}
                     </h3>
                     <ul className="mt-6 space-y-3">
@@ -512,7 +547,7 @@ export default function AboutPageClient({content: t}: Props) {
                     ))}
                   </div>
                 </div>
-              </motion.article>
+              </motion.div>
             );
           })}
         </div>
