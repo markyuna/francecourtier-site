@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import SimulatorBanner from "@/components/simulateur/SimulatorBanner";
 import WordReveal from "@/components/home/WordReveal";
 import {accents} from "@/lib/accents";
 import {
@@ -381,6 +382,8 @@ export default function RachatCreditPage() {
           })}
         </div>
       </section>
+
+      <SimulatorBanner kind="rachat" />
 
       <section className="mx-auto max-w-7xl px-6 pb-24 md:px-8 lg:px-10">
         <div className="relative overflow-hidden rounded-[2.1rem] border border-amber-100 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-8 shadow-[0_20px_70px_rgba(245,158,11,0.08)] md:p-10">

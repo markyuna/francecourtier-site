@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {motion} from "framer-motion";
-import {ArrowRight, Building2, ShieldCheck, Wallet} from "lucide-react";
+import {ArrowRight, Building2, Calculator, ShieldCheck, Wallet} from "lucide-react";
 
 import Container from "@/components/layout/Container";
 import WordReveal from "@/components/home/WordReveal";
@@ -134,6 +134,17 @@ export default function ServicesSection() {
               </motion.div>
             );
           })}
+        </div>
+
+        <div className="mt-8 flex justify-center">
+          <Link
+            href="/simulateur"
+            className="group inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-5 py-3 text-sm font-medium text-neutral-900 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:border-black/20"
+          >
+            <Calculator size={16} className="text-amber-600" />
+            Tester mon éligibilité en 2 minutes
+            <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
+          </Link>
         </div>
       </Container>
     </section>

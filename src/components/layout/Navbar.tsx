@@ -13,6 +13,7 @@ import Container from "@/components/layout/Container";
 const mainLinks = [
   {href: "/", label: "Accueil"},
   {href: "/a-propos", label: "À propos"},
+  {href: "/simulateur", label: "Simulateur"},
   {href: "/devis", label: "Devis"},
   {href: "/contact", label: "Contact"},
 ];

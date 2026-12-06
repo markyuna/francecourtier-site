@@ -13,6 +13,7 @@ const services = [
 const company = [
   {href: "/a-propos", label: "À propos"},
   {href: "/avis", label: "Avis clients"},
+  {href: "/simulateur", label: "Simulateur d’éligibilité"},
   {href: "/devis", label: "Demander un devis"},
   {href: "/contact", label: "Contact"},
 ];

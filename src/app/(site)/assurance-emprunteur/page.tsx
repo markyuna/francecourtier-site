@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import Link from "next/link";
+import SimulatorBanner from "@/components/simulateur/SimulatorBanner";
 
 import Container from "@/components/layout/Container";
 import WordReveal from "@/components/home/WordReveal";
@@ -348,6 +349,8 @@ export default function AssuranceEmprunteurPage() {
           </div>
         </Container>
       </section>
+
+      <SimulatorBanner kind="assurance" />
 
       <section className="relative pb-20 pt-4 md:pb-24">
         <Container>
