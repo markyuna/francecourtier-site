@@ -14,6 +14,8 @@ import {
 import Link from "next/link";
 
 import Container from "@/components/layout/Container";
+import WordReveal from "@/components/home/WordReveal";
+import {accents} from "@/lib/accents";
 
 const advantages = [
   {
@@ -68,6 +70,8 @@ export default function AssuranceEmprunteurPage() {
   return (
     <main className="relative overflow-hidden bg-[linear-gradient(180deg,#fffdf9_0%,#fdf8f1_18%,#ffffff_52%,#fffaf5_100%)] text-neutral-950">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="animate-float-slow absolute right-[12%] top-[10%] h-72 w-72 rounded-full bg-sky-200/30 blur-3xl" />
+        <div className="animate-float-slower absolute left-[8%] top-[55%] h-72 w-72 rounded-full bg-emerald-200/25 blur-3xl" />
         <div className="absolute left-[-8%] top-[-2%] h-72 w-72 rounded-full bg-orange-200/25 blur-3xl md:h-[28rem] md:w-[28rem]" />
         <div className="absolute right-[-10%] top-[10%] h-72 w-72 rounded-full bg-amber-200/30 blur-3xl md:h-[32rem] md:w-[32rem]" />
         <div className="absolute bottom-[-10%] left-[18%] h-72 w-72 rounded-full bg-rose-100/30 blur-3xl md:h-[26rem] md:w-[26rem]" />
@@ -84,11 +88,12 @@ export default function AssuranceEmprunteurPage() {
               </div>
 
               <h1 className="mt-6 max-w-4xl animate-[fadeUp_.7s_ease-out] text-4xl font-semibold leading-[0.98] tracking-[-0.045em] text-neutral-950 md:text-5xl xl:text-[4.5rem]">
-                Protégez votre prêt avec une approche{" "}
-                <span className="bg-[linear-gradient(135deg,#f97316_0%,#d97706_45%,#fb923c_100%)] bg-clip-text text-transparent">
-                  plus élégante, plus claire et mieux optimisée
-                </span>
-                .
+                <WordReveal text="Protégez votre prêt avec une approche" />{" "}
+                <WordReveal
+                  text="plus élégante, plus claire et mieux optimisée."
+                  className="text-gradient-animated"
+                  delay={0.3}
+                />
               </h1>
 
               <p className="mt-6 max-w-2xl animate-[fadeUp_.8s_ease-out] text-base leading-8 text-neutral-600 md:text-lg">
@@ -103,7 +108,7 @@ export default function AssuranceEmprunteurPage() {
               <div className="mt-8 flex animate-[fadeUp_.9s_ease-out] flex-col gap-3 sm:flex-row">
                 <Link
                   href="/devis"
-                  className="group inline-flex items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white shadow-[0_18px_45px_rgba(10,10,10,0.18)] transition duration-300 hover:-translate-y-0.5 hover:bg-neutral-800"
+                  className="group inline-flex items-center justify-center gap-2 btn-shine rounded-full bg-gradient-to-r from-neutral-950 via-neutral-800 to-amber-800 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_18px_45px_rgba(10,10,10,0.18)] transition duration-300 hover:-translate-y-0.5 hover:bg-neutral-800"
                 >
                   Demander une étude
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
@@ -328,7 +333,7 @@ export default function AssuranceEmprunteurPage() {
                 <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-orange-400 via-amber-400 to-orange-300 opacity-90" />
                 <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-orange-100/40 blur-2xl transition duration-500 group-hover:scale-125" />
 
-                <div className="relative inline-flex rounded-2xl bg-orange-50 p-3 text-orange-500 ring-1 ring-orange-100 transition duration-300 group-hover:scale-105 group-hover:bg-orange-100">
+                <div className={`relative inline-flex rounded-2xl bg-gradient-to-br ${accents[index % accents.length]} p-3 text-white shadow-lg transition duration-300 group-hover:rotate-6 group-hover:scale-110`}>
                   <item.icon className="h-5 w-5" />
                 </div>
 
