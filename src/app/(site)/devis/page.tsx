@@ -3,6 +3,7 @@ import {CheckCircle2, Clock3, Lock} from "lucide-react";
 import Container from "@/components/layout/Container";
 import DevisForm from "@/components/devis/DevisForm";
 import WordReveal from "@/components/home/WordReveal";
+import {parseDevisParams} from "@/lib/simulateurs/devis-link";
 
 const perks = [
   {icon: CheckCircle2, label: "Étude 100 % gratuite", color: "text-amber-600"},
@@ -10,7 +11,13 @@ const perks = [
   {icon: Lock, label: "Dossier confidentiel", color: "text-sky-600"},
 ];
 
-export default function DevisPage() {
+export default async function DevisPage({
+  searchParams,
+}: {
+  searchParams: Promise<{[key: string]: string | string[] | undefined}>;
+}) {
+  const prefill = parseDevisParams(await searchParams);
+
   return (
     <main className="relative overflow-hidden bg-[linear-gradient(to_bottom,#fffaf5,#fff7f1,#ffffff)] py-12 md:py-16">
       <div className="pointer-events-none absolute inset-0">
@@ -53,7 +60,7 @@ export default function DevisPage() {
           </ul>
         </div>
 
-        <DevisForm />
+        <DevisForm prefill={prefill} />
       </Container>
     </main>
   );

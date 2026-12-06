@@ -25,7 +25,7 @@ There is no test runner configured in this project.
 
 **Stack**: Next.js App Router + TypeScript, Tailwind CSS v4, Supabase (DB + Storage), Resend (email), Framer Motion, Google Places API.
 
-**Single locale**: the site is French-only. There is no i18n library, no `[locale]` segment, and no locale-prefixed routing — routes are plain (`/`, `/a-propos`, `/pret-immobilier`, `/rachat-credit`, `/assurance-emprunteur`, `/contact`, `/devis`). Copy is hardcoded in French directly in components/pages. Use plain `next/link` and `next/navigation` everywhere.
+**Single locale**: the site is French-only. There is no i18n library, no `[locale]` segment, and no locale-prefixed routing — routes are plain (`/`, `/a-propos`, `/pret-immobilier`, `/rachat-credit`, `/assurance-emprunteur`, `/simulateur`, `/contact`, `/devis`). Copy is hardcoded in French directly in components/pages. Use plain `next/link` and `next/navigation` everywhere.
 
 ### Two separate app trees under `src/app/`
 
@@ -40,6 +40,13 @@ There is no test runner configured in this project.
 - The admin dashboard (`src/app/admin/(protected)/devis/page.tsx`) reads directly from Supabase server-side (`export const dynamic = "force-dynamic"`) and generates 30-minute signed URLs for each file via `getSupabaseAdmin().storage.from("devis-documents").createSignedUrl(...)`. Status changes (`new` / `in_review` / `completed` / `accepted` / `cancelled` / `archived`, defined as `DEVIS_STATUSES` in `src/types/devis.ts`; must match the `devis_requests_status_check` constraint in `supabase/migrations/`) go through the `updateDevisStatus` Server Action in `src/app/admin/(protected)/devis/actions.ts`, which validates input, updates the row and calls `refresh()` from `next/cache`; the dashboard applies the change optimistically with `useOptimistic`. Like the page itself, the action has no auth check yet.
 - `POST /api/contact` sends email via Resend (`RESEND_API_KEY`), constructing its own `Resend` client inline and manually HTML-escaping user input before interpolating into the email body — follow the same `escapeHtml` pattern if adding new email templates.
 - Google reviews: `src/lib/google-reviews.ts` (`getGoogleReviews()`) fetches **all** reviews through the Google Business Profile API (OAuth refresh token, paginated, cached 1 h) and falls back to the Places API (5 reviews max) if the OAuth/Business env vars are missing. `GET /api/google-reviews` exposes it; `TestimonialsSection` (home carousel, up to 12 reviews rated ≥ 4 with text) consumes it, and `/avis` (`src/app/(site)/avis/page.tsx`) renders every review server-side.
+
+### Simulateur d’éligibilité (`/simulateur`)
+
+- `src/app/(site)/simulateur/page.tsx` renders `SimulateurTabs` (`?type=pret|rachat|assurance` picks the tab). Three client simulators live in `src/components/simulateur/`; all maths are pure functions in `src/lib/simulateurs/` (`pret-immobilier.ts`, `rachat-credit.ts`, `assurance.ts`). Nothing is sent to the server or stored.
+- **All rates and thresholds** (bank rates, insurance rates, HCSF 35 %, notary fees, Lemoine thresholds…) are in `src/lib/simulateurs/config.ts`. They are indicative: update them there (and `updatedAt`) when the market moves. Every result shows a "non contractuelle" disclaimer; keep it.
+- The result CTA links to `/devis?projectType=…&budget=…&message=…` (`buildDevisHref`); `/devis` whitelists those params with `parseDevisParams` and passes them to `DevisForm` as `prefill`.
+- Analytics events: `simulateur_start`, `simulateur_result`, `simulateur_cta` (props `type`, `verdict`).
 
 ### Analytics (first-party, cookieless)
 

@@ -3,6 +3,7 @@
 
 import {ChangeEvent, DragEvent, FormEvent, useEffect, useMemo, useRef, useState} from "react";
 import {track} from "@/lib/analytics/client";
+import type {DevisInitialValues} from "@/lib/simulateurs/devis-link";
 import {AnimatePresence, motion} from "framer-motion";
 import {
   AlertCircle,
@@ -275,9 +276,10 @@ function UploadCard({
   );
 }
 
-export default function DevisForm() {
+export default function DevisForm({prefill}: {prefill?: DevisInitialValues} = {}) {
   const [step, setStep] = useState(1);
-  const [values, setValues] = useState<FormValues>(initialValues);
+  // Pré-remplissage depuis le simulateur (paramètres déjà validés côté serveur).
+  const [values, setValues] = useState<FormValues>(() => ({...initialValues, ...prefill}));
   const [files, setFiles] = useState<UploadItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");

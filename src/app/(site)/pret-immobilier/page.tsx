@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import SimulatorBanner from "@/components/simulateur/SimulatorBanner";
 import {
   ArrowRight,
   BadgeCheck,
@@ -337,6 +338,8 @@ export default function PretImmobilierPage() {
           </div>
         </Container>
       </section>
+
+      <SimulatorBanner kind="pret" />
 
       <section className="relative pb-20 pt-6 md:pb-24">
         <Container>
