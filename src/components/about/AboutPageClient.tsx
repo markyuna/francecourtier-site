@@ -14,7 +14,12 @@ import {
   ArrowRight,
   BadgeCheck,
   Building2,
+  CheckCircle2,
+  Eye,
   FileSearch,
+  FileSignature,
+  Route,
+  SlidersHorizontal,
   Handshake,
   HeartHandshake,
   ShieldCheck,
@@ -36,13 +41,19 @@ export type AboutTextItem = {
   readonly text: string;
 };
 
+export type AboutAdvantage = {
+  readonly title: string;
+  readonly paragraphs: readonly string[];
+  readonly points: readonly string[];
+};
+
 export type AboutPageContent = {
   readonly eyebrow: string;
   readonly title: string;
   readonly description: string;
   readonly introLabel: string;
   readonly introTitle: string;
-  readonly introText: string;
+  readonly introParagraphs: readonly string[];
   readonly highlightTitle: string;
   readonly highlightText: string;
   readonly brandQuote: string;
@@ -51,6 +62,10 @@ export type AboutPageContent = {
   readonly trustLabel: string;
   readonly contactLabel: string;
   readonly metricsLabel: string;
+  readonly advantagesLabel: string;
+  readonly advantagesTitle: string;
+  readonly advantagesDescription: string;
+  readonly advantages: readonly AboutAdvantage[];
   readonly pillarsTitle: string;
   readonly pillarsDescription: string;
   readonly pillars: readonly AboutTextItem[];
@@ -70,7 +85,8 @@ type Props = {
 };
 
 const pillarIcons = [Building2, Handshake, ShieldCheck] as const;
-const processIcons = [FileSearch, Sparkles, HeartHandshake] as const;
+const processIcons = [FileSearch, Handshake, FileSignature, HeartHandshake] as const;
+const advantageIcons = [SlidersHorizontal, Eye, Route] as const;
 
 const accents = [
   "from-amber-400 to-orange-500",
@@ -415,9 +431,11 @@ export default function AboutPageClient({content: t}: Props) {
                 <h2 className="mt-5 text-3xl font-semibold tracking-[-0.03em] text-neutral-950 md:text-4xl">
                   <SplitTitle text={t.introTitle} tail={2} />
                 </h2>
-                <p className="mt-6 max-w-2xl text-base leading-8 text-neutral-600 md:text-lg">
-                  {t.introText}
-                </p>
+                <div className="mt-6 max-w-2xl space-y-4 text-base leading-8 text-neutral-600 md:text-lg">
+                  {t.introParagraphs.map((paragraph) => (
+                    <p key={paragraph}>{paragraph}</p>
+                  ))}
+                </div>
               </div>
             </PremiumCard>
           </Reveal>
@@ -437,6 +455,66 @@ export default function AboutPageClient({content: t}: Props) {
               </div>
             </div>
           </Reveal>
+        </div>
+      </section>
+
+      <section className="relative mx-auto max-w-7xl px-6 py-14 md:px-8 md:py-20">
+        <Reveal>
+          <div className="max-w-3xl">
+            <SectionEyebrow icon={BadgeCheck} label={t.advantagesLabel} />
+            <h2 className="mt-5 text-3xl font-semibold tracking-[-0.03em] text-neutral-950 md:text-5xl">
+              <SplitTitle text={t.advantagesTitle} tail={2} />
+            </h2>
+            <p className="mt-5 text-base leading-8 text-neutral-600 md:text-lg">
+              {t.advantagesDescription}
+            </p>
+            <GoldLine className="mt-8 w-40" delay={0.1} />
+          </div>
+        </Reveal>
+
+        <div className="mt-10 space-y-6">
+          {t.advantages.map((advantage, index) => {
+            const Icon = advantageIcons[index] ?? BadgeCheck;
+            const accent = accents[index % accents.length];
+
+            return (
+              <motion.article
+                key={advantage.title}
+                {...fadeUp(0.05)}
+                className="group relative overflow-hidden rounded-[34px] border border-black/5 bg-white p-7 shadow-[0_18px_50px_rgba(0,0,0,0.04)] transition-all duration-500 hover:border-[#c7a15b]/20 hover:shadow-[0_26px_70px_rgba(0,0,0,0.08)] md:p-10"
+              >
+                <div className={`absolute inset-y-0 left-0 w-1 bg-gradient-to-b ${accent}`} />
+                <div className="relative grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+                  <div>
+                    <div className="flex items-center gap-4">
+                      <div className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${accent} text-white shadow-lg`}>
+                        <Icon className="h-6 w-6" />
+                      </div>
+                      <span className="text-sm font-medium tracking-[0.18em] text-neutral-400">
+                        0{index + 1}
+                      </span>
+                    </div>
+                    <h3 className="mt-6 text-2xl font-semibold tracking-[-0.02em] text-neutral-950 md:text-3xl">
+                      {advantage.title}
+                    </h3>
+                    <ul className="mt-6 space-y-3">
+                      {advantage.points.map((point) => (
+                        <li key={point} className="flex items-start gap-3 text-sm leading-6 text-neutral-700 md:text-base">
+                          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#8b6a2d]" />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="space-y-4 text-base leading-8 text-neutral-600">
+                    {advantage.paragraphs.map((paragraph) => (
+                      <p key={paragraph}>{paragraph}</p>
+                    ))}
+                  </div>
+                </div>
+              </motion.article>
+            );
+          })}
         </div>
       </section>
 
@@ -517,7 +595,7 @@ export default function AboutPageClient({content: t}: Props) {
                 <GoldLine className="mt-8 w-40" delay={0.05} />
               </div>
 
-              <div className="mt-10 grid gap-6 lg:grid-cols-3">
+              <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                 {t.process.map((step, index) => {
                   const Icon = processIcons[index] ?? Sparkles;
 
