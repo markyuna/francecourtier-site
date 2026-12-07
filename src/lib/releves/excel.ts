@@ -5,7 +5,7 @@ import type {ParsedStatement, StatementTransaction} from "./types";
  * Builds the workbook for one bank statement: a single sheet, "Relevé", with
  * every operation read (running balance per account) and, under the table, a
  * short synthesis per account: opening balance (editable, yellow) and the
- * credit / debit totals. That's all the owner wants in it: no categories, no
+ * credit / debit totals and the closing balance. That's all the owner wants in it: no categories, no
  * monthly table, no indicators.
  *
  * Totals and balances are Excel formulas, so a corrected amount or direction
@@ -73,7 +73,7 @@ export async function buildStatementWorkbook({
   const blocks = accounts.map((account) => {
     const titleRow = r;
     account.openingRow = titleRow + 1;
-    r = titleRow + 4 + 1; // title, opening, credits, debits, blank
+    r = titleRow + 5 + 1; // title, opening, credits, debits, closing, blank
     return {account, titleRow};
   });
 
@@ -147,16 +147,22 @@ export async function buildStatementWorkbook({
     }
 
     const empty = account.transactions.length === 0;
+    const o = account.openingRow;
+    const credit = sumOf(account.transactions, "credit");
+    const debit = sumOf(account.transactions, "debit");
+    const closing = round2((account.openingBalance ?? 0) + credit - debit);
     const rows: [string, ExcelJS.CellValue][] = [
       [account.openingBalanceDeduced ? "Solde initial (déduit)" : "Solde initial", account.openingBalance ?? 0],
       [
         "Total des crédits",
-        empty ? 0 : f(`SUM(E${account.first}:E${account.last})`, sumOf(account.transactions, "credit")),
+        empty ? 0 : f(`SUM(E${account.first}:E${account.last})`, credit),
       ],
       [
         "Total des débits",
-        empty ? 0 : f(`SUM(D${account.first}:D${account.last})`, sumOf(account.transactions, "debit")),
+        empty ? 0 : f(`SUM(D${account.first}:D${account.last})`, debit),
       ],
+      // Same as the last running balance of the account.
+      ["Solde final", f(`D${o}+D${o + 1}-D${o + 2}`, closing)],
     ];
     rows.forEach(([label, value], i) => {
       const row = sheet.getRow(account.openingRow + i);

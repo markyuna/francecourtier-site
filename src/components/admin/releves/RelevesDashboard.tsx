@@ -259,7 +259,7 @@ export default function RelevesDashboard({
             <span>
               Chaque relevé PDF est lu sur le serveur (rien n’est envoyé à un service externe) et converti en Excel :
               une seule feuille avec tous les mouvements (débits, crédits, solde courant) et, en dessous, la synthèse
-              (solde initial, total des crédits, total des débits). Ce sont des formules : corrigez une ligne ou le
+              (solde initial, total des crédits, total des débits, solde final). Ce sont des formules : corrigez une ligne ou le
               solde initial (cellule jaune), tout se recalcule.
             </span>
           </p>
