@@ -590,8 +590,9 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
     }
     current = null;
 
-    // Account heading ("COMPTE DE DEPOT - N° 04222088280") for the next section.
-    if (!amounts.length && ACCOUNT_TITLE.test(normLine) && /\d{6,}/.test(normLine) && !/\b(iban|bic|rib)\b/.test(normLine)) {
+    // Account heading ("COMPTE DE DEPOT - N° 04222088280", "Compte Courant Postal n° 66 907 11T 020")
+    // for the next section.
+    if (!amounts.length && ACCOUNT_TITLE.test(normLine) && /\d{6,}/.test(normLine.replace(/\s+/g, "")) && !/\b(iban|bic|rib)\b/.test(normLine)) {
       lastTitle = line.text.replace(/\(suite\)/i, "").replace(/\s+/g, " ").trim().slice(0, 80);
       if (section && section.pending.length === 0) section.name = lastTitle;
     }
