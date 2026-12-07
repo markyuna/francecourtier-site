@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {BarChart3, FileSpreadsheet, FileText, type LucideIcon} from "lucide-react";
+import {BarChart3, FileText, type LucideIcon} from "lucide-react";
 
 type Tab = {href: string; label: string; description: string; icon: LucideIcon};
 
@@ -13,12 +13,6 @@ const TABS: Tab[] = [
     label: "Demandes d'étude",
     description: "Consultez et gérez les demandes clients",
     icon: FileText,
-  },
-  {
-    href: "/admin/releves",
-    label: "Relevés bancaires",
-    description: "Convertissez les relevés des clients en Excel",
-    icon: FileSpreadsheet,
   },
   {
     href: "/admin/analytics",
