@@ -258,10 +258,10 @@ export default function RelevesDashboard({
             <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" aria-hidden />
             <span>
               Chaque relevé PDF est lu sur le serveur (rien n’est envoyé à un service externe) et converti en Excel :
-              une feuille <strong>Opérations</strong> (débits, crédits, solde courant), une <strong>Synthèse</strong>{" "}
-              (soldes, contrôle avec le solde imprimé, revenus, crédits, incidents, jeux d’argent, synthèse mensuelle)
-              et une feuille <strong>Catégories</strong>. Tous les totaux sont des formules : corrigez une ligne ou une
-              catégorie, tout se recalcule. Vérifiez toujours la ligne « Écart » de la synthèse.
+              une feuille <strong>Opérations</strong> avec tous les mouvements (débits, crédits, solde courant) et une{" "}
+              <strong>Synthèse</strong> (soldes, contrôle avec le solde et les totaux imprimés, moyennes, découvert,
+              synthèse mensuelle). Tous les totaux sont des formules : corrigez une ligne, tout se recalcule. Vérifiez
+              toujours la ligne « Écart » de la synthèse.
             </span>
           </p>
         </section>

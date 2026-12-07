@@ -7,7 +7,6 @@ export type StatementTransaction = {
   label: string;
   debit: number | null;
   credit: number | null;
-  category: string;
   /** Running balance printed on the statement after this operation, if any. */
   balanceAfter: number | null;
   /** True when the direction (débit / crédit) had to be guessed from the label. */

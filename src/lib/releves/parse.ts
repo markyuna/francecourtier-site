@@ -1,4 +1,4 @@
-import {categorize, looksLikeCredit, normalizeText} from "./categories";
+import {looksLikeCredit, normalizeText} from "./text";
 import type {ParsedStatement, PdfPageText, PdfTextItem, StatementTransaction} from "./types";
 
 /**
@@ -238,7 +238,7 @@ const TOTAL = /\b(total|totaux|montant des operations)\b/;
 const NOISE = /\b(solde|total|totaux|page \d|suite au verso|date\b.*libelle|libelle\b.*date|releve de compte|iban|bic\b)/;
 
 type Pending = {
-  tx: Omit<StatementTransaction, "date" | "valueDate" | "category"> & {date: PartialDate; valueDate: PartialDate | null};
+  tx: Omit<StatementTransaction, "date" | "valueDate"> & {date: PartialDate; valueDate: PartialDate | null};
   labelX: number;
   y: number;
   fontSize: number;
@@ -371,7 +371,8 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
       if (d?.year && d.year > 1990 && d.year < 2100) fullDates.push(toTime(isoDate(d.year, d.month, d.day)));
     }
   }
-  const referenceTime = periodEnd
+  // Refined below with the date of the closing balance, once the lines are read.
+  let referenceTime = periodEnd
     ? toTime(periodEnd)
     : fullDates.length
       ? Math.max(...fullDates)
@@ -390,6 +391,8 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
   let columns: Column[] | null = null;
   let openingBalance: number | null = null;
   let closingBalance: number | null = null;
+  let openingDate: string | null = null;
+  let closingDate: string | null = null;
   let declaredTotalDebit: number | null = null;
   let declaredTotalCredit: number | null = null;
   let guessedDirections = 0;
@@ -482,10 +485,21 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
       };
       if (/\bsolde\b/.test(normLine) && !TOTAL.test(normLine.replace(/solde/g, ""))) {
         const value = round2(signed(amounts[amounts.length - 1]));
-        if (OPENING.test(normLine)) openingBalance ??= value;
-        else if (CLOSING.test(normLine)) closingBalance = value;
-        else if (pending.length === 0) openingBalance ??= value;
-        else closingBalance = value;
+        // "Solde créditeur au 05.08.2026": the date bounds the period.
+        FULL_DATE.lastIndex = 0;
+        const dated = FULL_DATE.exec(normLine);
+        const day = dated && buildDate(dated[1], dated[2], dated[3], dated[4], dated[5]);
+        const iso = day?.year ? isoDate(day.year, day.month, day.day) : null;
+        const isOpening = OPENING.test(normLine) || (!CLOSING.test(normLine) && pending.length === 0);
+        if (isOpening) {
+          if (openingBalance === null) {
+            openingBalance = value;
+            openingDate = iso;
+          }
+        } else {
+          closingBalance = value;
+          closingDate = iso;
+        }
       } else if (TOTAL.test(normLine)) {
         let debit: number | null = null;
         let credit: number | null = null;
@@ -558,15 +572,14 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
     else if (previousBalance !== null) previousBalance = round2(previousBalance + (tx.credit ?? 0) - (tx.debit ?? 0));
   }
 
+  if (closingDate) referenceTime = toTime(closingDate);
   const transactions: StatementTransaction[] = kept.map(({tx}) => {
     if (tx.uncertain) guessedDirections += 1;
-    const side = tx.credit !== null ? "credit" : "debit";
     return {
       ...tx,
       label: tx.label.replace(/\s+/g, " ").trim(),
       date: resolveDate(tx.date),
       valueDate: tx.valueDate ? resolveDate(tx.valueDate) : null,
-      category: categorize(tx.label, side),
     };
   });
 
@@ -589,8 +602,22 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
 
   if (transactions.length) {
     const times = transactions.map((t) => toTime(t.date));
-    periodStart ??= new Date(Math.min(...times)).toISOString().slice(0, 10);
-    periodEnd ??= new Date(Math.max(...times)).toISOString().slice(0, 10);
+    // The dates of the opening and closing balances are the statement's own period. Without
+    // them, a "du … au …" is kept only if the operations fall in it: it may come from a label
+    // (e.g. a Pajemploi period).
+    if (openingDate && closingDate) {
+      periodStart = openingDate;
+      periodEnd = closingDate;
+    } else if (periodStart && periodEnd) {
+      const from = toTime(periodStart) - 10 * 86_400_000;
+      const to = toTime(periodEnd) + 10 * 86_400_000;
+      if (times.filter((t) => t < from || t > to).length > times.length * 0.2) {
+        periodStart = null;
+        periodEnd = null;
+      }
+    }
+    periodStart ??= openingDate ?? new Date(Math.min(...times)).toISOString().slice(0, 10);
+    periodEnd ??= closingDate ?? new Date(Math.max(...times)).toISOString().slice(0, 10);
   }
 
   if (!columns) {
