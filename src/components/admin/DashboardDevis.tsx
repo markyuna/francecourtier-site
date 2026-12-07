@@ -3,10 +3,12 @@
 
 import {useMemo, useOptimistic, useState, useTransition} from "react";
 import {
+  AlertTriangle,
   CalendarDays,
   ChevronDown,
   ChevronUp,
   CircleDollarSign,
+  FileSpreadsheet,
   FileText,
   FolderOpen,
   Loader2,
@@ -182,6 +184,115 @@ function DownloadOneButton({url, name}: {url: string; name: string}) {
   );
 }
 
+/** File name from Content-Disposition (RFC 5987 first). */
+function fileNameFrom(response: Response, fallback: string) {
+  const header = response.headers.get("Content-Disposition") ?? "";
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (utf8) return decodeURIComponent(utf8[1]);
+  const plain = /filename="([^"]+)"/i.exec(header);
+  return plain ? plain[1] : fallback;
+}
+
+/** A bank statement the server can read: a PDF in the "Relevés bancaires" category. */
+function isConvertibleStatement(file: DevisRequestFile) {
+  return (
+    file.category === "bank" &&
+    (file.mime_type === "application/pdf" || /\.pdf$/i.test(file.file_name))
+  );
+}
+
+/** Converts a bank statement to Excel on the server (local reading, nothing stored). */
+function useExcelConversion(file: DevisRequestFile) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function convert() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/releves/fichier/${file.id}`, {cache: "no-store"});
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {message?: string} | null;
+        throw new Error(body?.message ?? "La conversion a échoué.");
+      }
+      const fallback = `${file.file_name.replace(/\.[^.]+$/, "")}.xlsx`;
+      saveBlob(await res.blob(), fileNameFrom(res, fallback));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "La conversion a échoué.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return {loading, error, convert};
+}
+
+function FileRow({file}: {file: DevisRequestFile}) {
+  const excel = useExcelConversion(file);
+
+  return (
+    <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-3 sm:p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4 shrink-0 text-neutral-500" />
+            <p className="truncate text-sm font-medium text-neutral-900" title={file.file_name}>
+              {file.file_name}
+            </p>
+          </div>
+
+          <div className="mt-2 space-y-1 text-sm text-neutral-500">
+            <p>Catégorie : {formatCategory(file.category)}</p>
+            <p>Ajouté le : {formatDate(file.created_at)}</p>
+          </div>
+        </div>
+
+        {file.signed_url ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {isConvertibleStatement(file) ? (
+              <button
+                type="button"
+                onClick={excel.convert}
+                disabled={excel.loading}
+                title="Convertir ce relevé bancaire en fichier Excel"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {excel.loading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="h-3.5 w-3.5" />
+                )}
+                {excel.loading ? "Conversion…" : "Excel"}
+              </button>
+            ) : null}
+            <a
+              href={file.signed_url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex shrink-0 items-center rounded-full border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-800 transition hover:border-neutral-300"
+            >
+              Ouvrir
+            </a>
+            <DownloadOneButton url={file.signed_url} name={file.file_name} />
+          </div>
+        ) : (
+          <span className="text-xs text-neutral-400">Indisponible</span>
+        )}
+      </div>
+
+      {excel.error ? (
+        <p
+          role="alert"
+          className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700"
+        >
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          {excel.error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function DownloadAllButton({
   files,
   zipName,
@@ -224,7 +335,7 @@ function DownloadAllButton({
   }
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       {error ? (
         <span className="text-xs text-red-600">Échec du téléchargement</span>
       ) : null}
@@ -318,34 +429,34 @@ export default function DashboardDevis({
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 md:px-8 md:py-10">
       <div className="space-y-6">
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-[28px] border border-neutral-200 bg-white p-6 shadow-sm">
+        <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <div className="rounded-[28px] border border-neutral-200 bg-white p-4 shadow-sm sm:p-6">
             <p className="text-sm text-neutral-500">Total demandes</p>
-            <p className="mt-2 text-3xl font-semibold text-neutral-950">{stats.total}</p>
+            <p className="mt-2 text-2xl font-semibold text-neutral-950 sm:text-3xl">{stats.total}</p>
           </div>
 
-          <div className="rounded-[28px] border border-neutral-200 bg-white p-6 shadow-sm">
+          <div className="rounded-[28px] border border-neutral-200 bg-white p-4 shadow-sm sm:p-6">
             <p className="text-sm text-neutral-500">Nouveaux</p>
-            <p className="mt-2 text-3xl font-semibold text-neutral-950">
+            <p className="mt-2 text-2xl font-semibold text-neutral-950 sm:text-3xl">
               {stats.newCount}
             </p>
           </div>
 
-          <div className="rounded-[28px] border border-neutral-200 bg-white p-6 shadow-sm">
+          <div className="rounded-[28px] border border-neutral-200 bg-white p-4 shadow-sm sm:p-6">
             <p className="text-sm text-neutral-500">En cours</p>
-            <p className="mt-2 text-3xl font-semibold text-neutral-950">
+            <p className="mt-2 text-2xl font-semibold text-neutral-950 sm:text-3xl">
               {stats.inReview}
             </p>
           </div>
 
-          <div className="rounded-[28px] border border-neutral-200 bg-white p-6 shadow-sm">
+          <div className="rounded-[28px] border border-neutral-200 bg-white p-4 shadow-sm sm:p-6">
             <p className="text-sm text-neutral-500">Documents reçus</p>
-            <p className="mt-2 text-3xl font-semibold text-neutral-950">{stats.files}</p>
+            <p className="mt-2 text-2xl font-semibold text-neutral-950 sm:text-3xl">{stats.files}</p>
           </div>
         </section>
 
         <section className="rounded-[32px] border border-neutral-200 bg-white p-4 shadow-sm md:p-6">
-          <div className="grid gap-4 lg:grid-cols-[1fr_220px]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
               <input
@@ -401,10 +512,10 @@ export default function DashboardDevis({
                   <button
                     type="button"
                     onClick={() => setOpenId(isOpen ? null : item.id)}
-                    className="w-full px-5 py-5 text-left md:px-6"
+                    className="w-full px-4 py-5 text-left md:px-6"
                   >
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                      <div className="space-y-3">
+                      <div className="min-w-0 space-y-3">
                         <div className="flex flex-wrap items-center gap-3">
                           <span
                             className={cn(
@@ -421,7 +532,7 @@ export default function DashboardDevis({
                         </div>
 
                         <div>
-                          <h2 className="text-xl font-semibold text-neutral-950">
+                          <h2 className="break-words text-xl font-semibold text-neutral-950">
                             {item.full_name}
                           </h2>
                           <p className="mt-1 text-sm text-neutral-500">
@@ -430,24 +541,24 @@ export default function DashboardDevis({
                         </div>
                       </div>
 
-                      <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[460px] lg:max-w-[520px]">
-                        <div className="flex items-center gap-2 text-sm text-neutral-600">
-                          <Mail className="h-4 w-4 text-neutral-400" />
+                      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:min-w-[460px] lg:max-w-[520px]">
+                        <div className="flex min-w-0 items-center gap-2 text-sm text-neutral-600">
+                          <Mail className="h-4 w-4 shrink-0 text-neutral-400" />
                           <span className="truncate">{item.email}</span>
                         </div>
 
-                        <div className="flex items-center gap-2 text-sm text-neutral-600">
-                          <Phone className="h-4 w-4 text-neutral-400" />
+                        <div className="flex min-w-0 items-center gap-2 text-sm text-neutral-600">
+                          <Phone className="h-4 w-4 shrink-0 text-neutral-400" />
                           <span>{item.phone}</span>
                         </div>
 
-                        <div className="flex items-center gap-2 text-sm text-neutral-600">
-                          <CalendarDays className="h-4 w-4 text-neutral-400" />
+                        <div className="flex min-w-0 items-center gap-2 text-sm text-neutral-600">
+                          <CalendarDays className="h-4 w-4 shrink-0 text-neutral-400" />
                           <span>{formatDate(item.created_at)}</span>
                         </div>
 
-                        <div className="flex items-center gap-2 text-sm text-neutral-600">
-                          <FolderOpen className="h-4 w-4 text-neutral-400" />
+                        <div className="flex min-w-0 items-center gap-2 text-sm text-neutral-600">
+                          <FolderOpen className="h-4 w-4 shrink-0 text-neutral-400" />
                           <span>
                             {item.devis_request_files.length} document
                             {item.devis_request_files.length > 1 ? "s" : ""}
@@ -466,7 +577,7 @@ export default function DashboardDevis({
                   </button>
 
                   {isOpen ? (
-                    <div className="border-t border-neutral-200 px-5 py-6 md:px-6">
+                    <div className="border-t border-neutral-200 px-4 py-6 md:px-6">
                       <div className="mb-6 rounded-[24px] border border-neutral-200 bg-neutral-50 p-4">
                         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                           <div className="flex items-center gap-2">
@@ -514,9 +625,9 @@ export default function DashboardDevis({
                         ) : null}
                       </div>
 
-                      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-                        <div className="space-y-6">
-                          <div className="grid gap-4 md:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+                        <div className="min-w-0 space-y-6">
+                          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div className="rounded-[24px] border border-neutral-200 bg-neutral-50 p-4">
                               <div className="flex items-center gap-2 text-neutral-900">
                                 <CircleDollarSign className="h-4 w-4" />
@@ -553,18 +664,18 @@ export default function DashboardDevis({
                             </div>
                           </div>
 
-                          <div className="rounded-[24px] border border-neutral-200 bg-white p-5">
+                          <div className="min-w-0 rounded-[24px] border border-neutral-200 bg-white p-4 md:p-5">
                             <p className="text-sm font-medium text-neutral-900">
                               Coordonnées
                             </p>
-                            <div className="mt-3 space-y-2 text-sm text-neutral-600">
+                            <div className="mt-3 space-y-2 break-words text-sm text-neutral-600">
                               <p>
                                 <span className="font-medium text-neutral-900">Nom :</span>{" "}
                                 {item.full_name}
                               </p>
                               <p>
                                 <span className="font-medium text-neutral-900">Email :</span>{" "}
-                                {item.email}
+                                <span className="break-all">{item.email}</span>
                               </p>
                               <p>
                                 <span className="font-medium text-neutral-900">
@@ -581,22 +692,22 @@ export default function DashboardDevis({
                             </div>
                           </div>
 
-                          <div className="rounded-[24px] border border-neutral-200 bg-white p-5">
+                          <div className="min-w-0 rounded-[24px] border border-neutral-200 bg-white p-4 md:p-5">
                             <p className="text-sm font-medium text-neutral-900">
                               Message du client
                             </p>
-                            <p className="mt-3 whitespace-pre-line text-sm leading-7 text-neutral-600">
+                            <p className="mt-3 whitespace-pre-line break-words text-sm leading-7 text-neutral-600">
                               {item.message || "Aucun message complémentaire."}
                             </p>
                           </div>
                         </div>
 
-                        <div className="rounded-[24px] border border-neutral-200 bg-white p-5">
-                          <div className="flex items-center justify-between gap-4">
+                        <div className="min-w-0 rounded-[24px] border border-neutral-200 bg-white p-4 md:p-5">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
                             <p className="text-sm font-medium text-neutral-900">
                               Documents transmis
                             </p>
-                            <div className="flex items-center gap-4">
+                            <div className="flex flex-wrap items-center gap-3">
                               <span className="text-xs uppercase tracking-[0.18em] text-neutral-400">
                                 {item.devis_request_files.length} fichier
                                 {item.devis_request_files.length > 1 ? "s" : ""}
@@ -619,49 +730,7 @@ export default function DashboardDevis({
                           ) : (
                             <div className="mt-4 space-y-3">
                               {item.devis_request_files.map((file) => (
-                                <div
-                                  key={file.id}
-                                  className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4"
-                                >
-                                  <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0">
-                                      <div className="flex items-center gap-2">
-                                        <FileText className="h-4 w-4 shrink-0 text-neutral-500" />
-                                        <p className="truncate text-sm font-medium text-neutral-900">
-                                          {file.file_name}
-                                        </p>
-                                      </div>
-
-                                      <div className="mt-2 space-y-1 text-sm text-neutral-500">
-                                        <p>Catégorie : {formatCategory(file.category)}</p>
-                                        <p>
-                                          Ajouté le : {formatDate(file.created_at)}
-                                        </p>
-                                      </div>
-                                    </div>
-
-                                    {file.signed_url ? (
-                                      <div className="flex shrink-0 items-center gap-2">
-                                        <a
-                                          href={file.signed_url}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          className="inline-flex shrink-0 items-center rounded-full border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-800 transition hover:border-neutral-300"
-                                        >
-                                          Ouvrir
-                                        </a>
-                                        <DownloadOneButton
-                                          url={file.signed_url}
-                                          name={file.file_name}
-                                        />
-                                      </div>
-                                    ) : (
-                                      <span className="text-xs text-neutral-400">
-                                        Indisponible
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
+                                <FileRow key={file.id} file={file} />
                               ))}
                             </div>
                           )}
