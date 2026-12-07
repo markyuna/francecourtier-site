@@ -47,19 +47,20 @@ const RULES: Rule[] = [
   },
   {
     category: "Épargne",
-    pattern: /\b(livret|epargne|assurance.?vie|\bpel\b|\bcel\b|\bpea\b|ldds|lep\b)/,
+    pattern: /\b(livret|epargne|assurance.?vie|plum\b|\bpel\b|\bcel\b|\bpea\b|ldds|lep\b)/,
   },
   {
     category: "Revenus",
     side: "credit",
     pattern:
-      /\b(salaire|paie|traitement|remuneration|pension|retraite|caf\b|allocation|pole emploi|france travail|indemnit|cpam|carsat|agirc|arrco|prime|honoraires|loyer)/,
+      // "salaire" without \b: CA prints "7015949-1Salaire De 2026-08".
+      /salaire|\b(paie|traitement|remuneration|pension|retraite|caf\b|allocation|pole emploi|france travail|indemnit|cpam|carsat|agirc|arrco|prime|honoraires|loyer)/,
   },
   {category: "Virements reçus", side: "credit", pattern: /\b(vir|virement|vrt)/},
   {
     category: "Crédits / prêts",
     pattern:
-      /\b(ech(eance)?\.? ?pret|remb(oursement|t)?\.? pret|pret immo|credit conso|cofidis|cetelem|sofinco|franfinance|younited|oney|floa|carrefour banque|financo|cofinoga|cetelem|credit renouvelable|diac|psa banque|rci banque|\bloa\b|\blld\b)/,
+      /\b(ech(eance)?\.? ?pret|remb(oursement|t)?\.? pret|pret immo|credit conso|cofidis|cetelem|personal finance|sofinco|franfinance|younited|oney|floa|carrefour banque|financo|cofinoga|cetelem|credit renouvelable|diac|psa banque|rci banque|\bloa\b|\blld\b)/,
   },
   {
     category: "Impôts / taxes",
@@ -68,7 +69,7 @@ const RULES: Rule[] = [
   {
     category: "Assurances",
     pattern:
-      /\b(assurance|assur|mutuelle|maif|macif|matmut|maaf|\bgmf\b|\baxa\b|allianz|groupama|\bmma\b|harmonie|mgen|alan\b|swiss ?life|generali|\bapril\b|prevoyance)/,
+      /\b(assurance|assur|assu\b|mutuelle|maif|macif|matmut|maaf|\bgmf\b|\baxa\b|allianz|groupama|\bmma\b|harmonie|mgen|alan\b|swiss ?life|generali|\bapril\b|prevoyance)/,
   },
   {
     category: "Loyer / logement",

@@ -413,8 +413,16 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
       }
     }
 
-    // Trailing amounts.
+    // Trailing amounts, after dropping end-of-line decorations such as the
+    // check boxes (☐, drawn with a symbol font) of Crédit Agricole statements.
     const segments = [...line.segments];
+    while (segments.length > 1 && /^[^\p{L}\p{N}]{1,2}$|^[^\p{N}]$/u.test(segments[segments.length - 1].text)) segments.pop();
+    if (segments.length > 1) {
+      // The box can also sit close enough to be merged with the amount: "150,00 ¨".
+      const last = segments[segments.length - 1];
+      const text = last.text.replace(/\s+[^\p{L}\p{N}+\-€)]{1,2}$/u, "");
+      if (text !== last.text) segments[segments.length - 1] = {...last, text};
+    }
     const amounts: Amount[] = [];
     while (segments.length > 1 && amounts.length < 3) {
       const last = segments[segments.length - 1];
@@ -448,8 +456,9 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
 
     // A date alone in a later column is the value date.
     let valueDate: PartialDate | null = dates[1] ?? null;
+    // (Only when no value date came first: "Carte X1455 Carrefour  07/08" keeps its date.)
     const labelSegments = segments.filter((s, index) => {
-      if (index === 0) return true;
+      if (index === 0 || dates.length >= 2) return true;
       const read = readLeadingDate(normalizeText(s.text));
       if (read && read.length >= normalizeText(s.text).length) {
         valueDate ??= read.date;

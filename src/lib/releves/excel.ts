@@ -293,9 +293,16 @@ export async function buildStatementWorkbook({
   sectionTitle(summary, r++, "Indicateurs pour l’étude");
   const revenueTotal = byCat("Revenus", "credit");
   const revenueRow = put("Revenus identifiés (total)", f(sumIfs("F", "Revenus"), revenueTotal), EUR);
+  // A statement usually runs from one month's day N to the next one's: count
+  // months from the length of the period, not from the calendar months it touches.
+  const periodDays =
+    statement.periodStart && statement.periodEnd
+      ? (utcDate(statement.periodEnd).getTime() - utcDate(statement.periodStart).getTime()) / 86_400_000 + 1
+      : 30;
+  const monthCount = Math.max(1, Math.round(periodDays / 30.44));
   put(
-    "Revenus identifiés (moyenne mensuelle)",
-    f(`IFERROR(B${revenueRow}/${Math.max(months.length, 1)},0)`, round2(revenueTotal / Math.max(months.length, 1))),
+    `Revenus identifiés (moyenne sur ${monthCount} mois)`,
+    f(`ROUND(B${revenueRow}/${monthCount},2)`, round2(revenueTotal / monthCount)),
     EUR,
   );
   put("Échéances de crédits en cours", f(sumIfs("E", "Crédits / prêts"), byCat("Crédits / prêts", "debit")), EUR);
