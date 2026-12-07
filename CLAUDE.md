@@ -23,14 +23,14 @@ There is no test runner configured in this project.
 
 ## Architecture
 
-**Stack**: Next.js App Router + TypeScript, Tailwind CSS v4, Supabase (DB + Storage), Resend (email), Framer Motion, Google Places API.
+**Stack**: Next.js App Router + TypeScript, Tailwind CSS v4, Supabase (DB + Storage), Resend (email), Framer Motion, Google Places API, `unpdf` + `exceljs` (bank statements → Excel).
 
 **Single locale**: the site is French-only. There is no i18n library, no `[locale]` segment, and no locale-prefixed routing — routes are plain (`/`, `/a-propos`, `/pret-immobilier`, `/rachat-credit`, `/assurance-emprunteur`, `/simulateur`, `/contact`, `/devis`). Copy is hardcoded in French directly in components/pages. Use plain `next/link` and `next/navigation` everywhere.
 
 ### Two separate app trees under `src/app/`
 
 - `src/app/(site)/...` — the public marketing site (`page.tsx`, `a-propos/`, `pret-immobilier/`, `rachat-credit/`, `assurance-emprunteur/`, `contact/`, `devis/`), route-grouped so its `layout.tsx` (which renders `Navbar`/`Footer`) doesn't leak into `/admin`. The true root `src/app/layout.tsx` only sets global metadata and the bare `<html>/<body>`.
-- `src/app/admin/...` — the admin dashboard, sitting outside `(site)` so it renders with no `Navbar`/`Footer`. `admin/layout.tsx` is the shell: dark header plus section tabs (`AdminTabs`, with a badge counting `new` devis), persistent across tab switches. `/admin` redirects to the first tab (`/admin/devis`). Each section has a `loading.tsx` skeleton, so section components render without their own page header/background. `admin/(protected)/devis` is a route group holding the quote-requests dashboard; despite the folder name there is currently no auth/session check enforced in code — don't assume `(protected)` implies a proxy/middleware guard exists. When adding routes, double-check which tree they belong in — a page dropped directly under `src/app/` instead of `src/app/(site)/` silently skips the public layout.
+- `src/app/admin/...` — the admin dashboard, sitting outside `(site)` so it renders with no `Navbar`/`Footer`. `admin/layout.tsx` is the shell: dark header plus section tabs (`AdminTabs`: devis, relevés bancaires, analytics, with a badge counting `new` devis), persistent across tab switches. `/admin` redirects to the first tab (`/admin/devis`). Each section has a `loading.tsx` skeleton, so section components render without their own page header/background. `admin/(protected)/devis` is a route group holding the quote-requests dashboard; despite the folder name there is currently no auth/session check enforced in code — don't assume `(protected)` implies a proxy/middleware guard exists. When adding routes, double-check which tree they belong in — a page dropped directly under `src/app/` instead of `src/app/(site)/` silently skips the public layout.
 
 ### Data flow
 
@@ -47,6 +47,12 @@ There is no test runner configured in this project.
 - **All rates and thresholds** (bank rates, insurance rates, HCSF 35 %, notary fees, Lemoine thresholds…) are in `src/lib/simulateurs/config.ts`. They are indicative: update them there (and `updatedAt`) when the market moves. Every result shows a "non contractuelle" disclaimer; keep it.
 - The result CTA links to `/devis?projectType=…&budget=…&message=…` (`buildDevisHref`); `/devis` whitelists those params with `parseDevisParams` and passes them to `DevisForm` as `prefill`.
 - Analytics events: `simulateur_start`, `simulateur_result`, `simulateur_cta` (props `type`, `verdict`).
+
+### Relevés bancaires → Excel (`/admin/releves`)
+
+- The tab lists every devis with files in the `bank` category (“Relevés bancaires” in `DevisForm`). Each PDF converts on demand to an `.xlsx` via `GET /api/admin/releves/fichier/[fileId]`; `GET /api/admin/releves/client/[devisId]` returns all of a client's workbooks in a ZIP (unreadable ones listed in `A LIRE.txt`). Nothing is stored; errors come back as JSON `{message}` (422 = unreadable statement) and are shown inline. No auth check, like the rest of `/admin`.
+- **Local reading only** (owner's choice: no external/AI service sees the statements). `src/lib/releves/pdf.ts` reads the positioned text layer with `unpdf` — scanned PDFs and photos have no text and are refused with a message, never OCR'd. `parse.ts` is a generic, template-free parser: a line starting with a date and ending with amounts is an operation; the direction comes from the “Débit/Crédit” (or signed “Montant”) column under which the amount sits, else its sign, else the running balance, else a label guess flagged “Sens deviné”. It also reads ancien/nouveau solde, printed totals, period, bank and IBAN. Categories are keyword rules in `categories.ts`.
+- `excel.ts` (`exceljs`) writes sheets **Synthèse** (balances, “Écart” controls against the printed closing balance/totals, indicators: revenus, crédits, incidents, jeux d'argent, découvert, monthly table), **Opérations** (running balance, `SUBTOTAL` totals, category drop-down) and **Catégories**. Every total is a formula on `Opérations`, with cached results so previews show values. When changing the layout, keep formulas and cached results in step.
 
 ### Analytics (first-party, cookieless)
 
