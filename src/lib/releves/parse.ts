@@ -1,5 +1,5 @@
 import {looksLikeCredit, normalizeText} from "./text";
-import type {ParsedStatement, PdfPageText, PdfTextItem, StatementTransaction} from "./types";
+import type {ParsedStatement, PdfPageText, PdfTextItem, StatementAccount, StatementTransaction} from "./types";
 
 /**
  * Generic reader for French bank statements (relevés de compte), working on
@@ -235,7 +235,24 @@ const OPENING = /\b(ancien solde|solde precedent|solde initial|solde anterieur|s
 const CLOSING = /\b(nouveau solde|solde final|solde (en |a la )?fin|solde de cloture|solde actuel)/;
 const INTERMEDIATE = /\b(report|a reporter|reporte|solde intermediaire|sous.?total|total (de la |par )?page)/;
 const TOTAL = /\b(total|totaux|montant des operations)\b/;
-const NOISE = /\b(solde|total|totaux|page \d|suite au verso|date\b.*libelle|libelle\b.*date|releve de compte|iban|bic\b)/;
+const NOISE = /\b(solde|total|totaux|page \d|suite au verso|suite\s*>|rcs\b|capital de|siege social|date\b.*libelle|libelle\b.*date|releve de compte|iban|bic\b)/;
+
+/** Group headings inside the operations table (Caisse d'Épargne): never part of a label. */
+const GROUP_HEADING =
+  /^(operations? de depot|virements? (recus|emis)|prelevements|retraits( carte bancaire.*)?|paiements differes.*|frais bancaires et cotisations.*|cheques( emis| remis)?|remises? (de )?cheques|operations? diverses|autres operations)$/;
+
+const ACCOUNT_TITLE = /\b(compte|livret|pea|ldds?|plan d.?epargne|cel|pel)\b/;
+
+type Section = {
+  name: string | null;
+  opening: number | null;
+  openingDate: string | null;
+  closing: number | null;
+  closingDate: string | null;
+  totalDebit: number | null;
+  totalCredit: number | null;
+  pending: Pending[];
+};
 
 type Pending = {
   tx: Omit<StatementTransaction, "date" | "valueDate"> & {date: PartialDate; valueDate: PartialDate | null};
@@ -388,16 +405,28 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
   };
 
   // ── Walk the lines ──
+  // A statement may hold several accounts (compte de dépôt, PEA, livret…): each one is a
+  // section that opens on its opening balance and closes on its closing balance.
   let columns: Column[] | null = null;
-  let openingBalance: number | null = null;
-  let closingBalance: number | null = null;
-  let openingDate: string | null = null;
-  let closingDate: string | null = null;
-  let declaredTotalDebit: number | null = null;
-  let declaredTotalCredit: number | null = null;
-  let guessedDirections = 0;
-  const pending: Pending[] = [];
+  const sections: Section[] = [];
+  let section: Section | null = null; // the open one
+  let lastTitle: string | null = null;
   let current: Pending | null = null;
+
+  const openSection = (opening: number | null, openingDate: string | null): Section => {
+    const created: Section = {
+      name: lastTitle,
+      opening,
+      openingDate,
+      closing: null,
+      closingDate: null,
+      totalDebit: null,
+      totalCredit: null,
+      pending: [],
+    };
+    sections.push(created);
+    return created;
+  };
 
   const itemsByPage = new Map(pages.map((p) => [p.page, explodeItems(p.items)]));
 
@@ -474,7 +503,8 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
     const normLine = normalizeText(line.text);
 
     // Balances and totals (whether or not the line starts with a date).
-    if (amounts.length && /\bsolde\b|\btotal|\btotaux/.test(normLine)) {
+    // ("\b…\b": a "PRLV TotalEnergies" line is an operation, not a total.)
+    if (amounts.length && /\bsolde\b|\btota(l|ux)\b/.test(normLine)) {
       current = null;
       if (INTERMEDIATE.test(normLine)) continue;
       const signed = (a: Amount) => {
@@ -490,15 +520,22 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
         const dated = FULL_DATE.exec(normLine);
         const day = dated && buildDate(dated[1], dated[2], dated[3], dated[4], dated[5]);
         const iso = day?.year ? isoDate(day.year, day.month, day.day) : null;
-        const isOpening = OPENING.test(normLine) || (!CLOSING.test(normLine) && pending.length === 0);
-        if (isOpening) {
-          if (openingBalance === null) {
-            openingBalance = value;
-            openingDate = iso;
-          }
+        const close = (target: Section) => {
+          target.closing = value;
+          target.closingDate = iso;
+          section = null;
+        };
+        if (CLOSING.test(normLine)) {
+          if (section) close(section);
+        } else if (OPENING.test(normLine) || !section) {
+          section = openSection(value, iso);
+        } else if (section.pending.length === 0) {
+          // Balances listed before any operation (account summary): the last one opens the section.
+          section.opening = value;
+          section.openingDate = iso;
+          section.name = lastTitle;
         } else {
-          closingBalance = value;
-          closingDate = iso;
+          close(section);
         }
       } else if (TOTAL.test(normLine)) {
         let debit: number | null = null;
@@ -509,8 +546,9 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
           else if (col?.kind === "credit") credit = a.value;
         }
         if (!columns && amounts.length === 2) [debit, credit] = [amounts[0].value, amounts[1].value];
-        if (debit !== null) declaredTotalDebit = debit;
-        if (credit !== null) declaredTotalCredit = credit;
+        const target = section ?? sections[sections.length - 1];
+        if (target && debit !== null) target.totalDebit = debit;
+        if (target && credit !== null) target.totalCredit = credit;
       }
       continue;
     }
@@ -528,17 +566,21 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
         page: line.page,
       };
       current = {tx, labelX, y: line.y, fontSize: line.fontSize, continuations: 0, hasAmount: false};
-      pending.push(current);
+      section ??= openSection(null, null);
+      section.pending.push(current);
       if (amounts.length) current.hasAmount = applyAmounts(current, amounts, columns);
       continue;
     }
 
-    // Continuation of the current label, or its amount printed on a later line.
+    // Continuation of the current label, or its amount printed on a later line. Stops at
+    // page footers ("suite >>>", legal notice in a smaller font).
     if (current && !dates.length) {
       const gap = current.y - line.y;
       const close = line.page === current.tx.page && gap > 0 && gap < current.fontSize * 3.2;
       const aligned = (labelSegments[0]?.x ?? line.segments[0]?.x ?? 0) >= current.labelX - current.fontSize;
-      if (close && aligned && !NOISE.test(normLine) && current.continuations < 8) {
+      const sameFont = line.fontSize >= current.fontSize * 0.85;
+      const heading = GROUP_HEADING.test(normLine);
+      if (close && aligned && sameFont && !heading && !NOISE.test(normLine) && current.continuations < 8) {
         if (label) current.tx.label += ` ${label}`;
         if (amounts.length && !current.hasAmount) current.hasAmount = applyAmounts(current, amounts, columns);
         current.y = line.y;
@@ -547,77 +589,108 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
       }
     }
     current = null;
+
+    // Account heading ("COMPTE DE DEPOT - N° 04222088280") for the next section.
+    if (!amounts.length && ACCOUNT_TITLE.test(normLine) && /\d{6,}/.test(normLine) && !/\b(iban|bic|rib)\b/.test(normLine)) {
+      lastTitle = line.text.replace(/\(suite\)/i, "").replace(/\s+/g, " ").trim().slice(0, 80);
+      if (section && section.pending.length === 0) section.name = lastTitle;
+    }
   }
 
   // ── Finalise ──
-  const kept = pending.filter((p) => p.hasAmount);
-  if (pending.length - kept.length > 0) {
-    warnings.push(`${pending.length - kept.length} ligne(s) datée(s) sans montant ignorée(s).`);
-  }
+  let ignored = 0;
+  let guessedDirections = 0;
+  const closingDates = sections.map((s) => s.closingDate).filter((d): d is string => Boolean(d));
+  if (closingDates.length) referenceTime = Math.max(...closingDates.map(toTime));
 
-  // Direction from the running balance when no column said it.
-  let previousBalance: number | null = openingBalance;
-  for (const p of kept) {
-    const tx = p.tx;
-    if (tx.uncertain && tx.balanceAfter !== null && previousBalance !== null) {
-      const amount = tx.debit ?? tx.credit ?? 0;
-      const delta = round2(tx.balanceAfter - previousBalance);
-      if (Math.abs(Math.abs(delta) - amount) < 0.011) {
-        tx.debit = delta < 0 ? amount : null;
-        tx.credit = delta < 0 ? null : amount;
-        tx.uncertain = false;
+  const accounts: StatementAccount[] = [];
+  const allTimes: number[] = [];
+  for (const sec of sections) {
+    const kept = sec.pending.filter((p) => p.hasAmount);
+    ignored += sec.pending.length - kept.length;
+    if (kept.length === 0) continue;
+
+    // Direction from the running balance when no column said it.
+    let previousBalance: number | null = sec.opening;
+    for (const p of kept) {
+      const tx = p.tx;
+      if (tx.uncertain && tx.balanceAfter !== null && previousBalance !== null) {
+        const amount = tx.debit ?? tx.credit ?? 0;
+        const delta = round2(tx.balanceAfter - previousBalance);
+        if (Math.abs(Math.abs(delta) - amount) < 0.011) {
+          tx.debit = delta < 0 ? amount : null;
+          tx.credit = delta < 0 ? null : amount;
+          tx.uncertain = false;
+        }
       }
+      if (tx.balanceAfter !== null) previousBalance = tx.balanceAfter;
+      else if (previousBalance !== null) previousBalance = round2(previousBalance + (tx.credit ?? 0) - (tx.debit ?? 0));
     }
-    if (tx.balanceAfter !== null) previousBalance = tx.balanceAfter;
-    else if (previousBalance !== null) previousBalance = round2(previousBalance + (tx.credit ?? 0) - (tx.debit ?? 0));
-  }
 
-  if (closingDate) referenceTime = toTime(closingDate);
-  const transactions: StatementTransaction[] = kept.map(({tx}) => {
-    if (tx.uncertain) guessedDirections += 1;
-    return {
-      ...tx,
-      label: tx.label.replace(/\s+/g, " ").trim(),
-      date: resolveDate(tx.date),
-      valueDate: tx.valueDate ? resolveDate(tx.valueDate) : null,
-    };
-  });
+    const transactions: StatementTransaction[] = kept.map(({tx}) => {
+      if (tx.uncertain) guessedDirections += 1;
+      return {
+        ...tx,
+        label: tx.label.replace(/\s*suite\s*>+\s*$/i, "").replace(/\s+/g, " ").trim(),
+        date: resolveDate(tx.date),
+        valueDate: tx.valueDate ? resolveDate(tx.valueDate) : null,
+      };
+    });
+    // Chronological order (stable): some banks group operations by type (Caisse d'Épargne lists
+    // every credit first), which would make the running balance meaningless.
+    transactions.sort((a, b) => a.date.localeCompare(b.date));
+    allTimes.push(...transactions.map((t) => toTime(t.date)));
 
-  // Opening balance from the first running balance.
-  let openingBalanceDeduced = false;
-  if (openingBalance === null && transactions[0]?.balanceAfter != null) {
-    const t = transactions[0];
-    openingBalance = round2((t.balanceAfter ?? 0) - (t.credit ?? 0) + (t.debit ?? 0));
-    openingBalanceDeduced = true;
-  }
-  if (closingBalance === null) {
-    const last = [...transactions].reverse().find((t) => t.balanceAfter !== null);
-    if (last) closingBalance = last.balanceAfter;
-  }
-  if (openingBalance === null && closingBalance !== null) {
-    const net = transactions.reduce((s, t) => s + (t.credit ?? 0) - (t.debit ?? 0), 0);
-    openingBalance = round2(closingBalance - net);
-    openingBalanceDeduced = true;
-  }
+    let openingBalance = sec.opening;
+    let closingBalance = sec.closing;
+    let openingBalanceDeduced = false;
+    // Opening balance from the first running balance, or from the closing balance.
+    if (openingBalance === null && transactions[0]?.balanceAfter != null) {
+      const t = transactions[0];
+      openingBalance = round2((t.balanceAfter ?? 0) - (t.credit ?? 0) + (t.debit ?? 0));
+      openingBalanceDeduced = true;
+    }
+    if (closingBalance === null) {
+      const last = [...transactions].reverse().find((t) => t.balanceAfter !== null);
+      if (last) closingBalance = last.balanceAfter;
+    }
+    if (openingBalance === null && closingBalance !== null) {
+      const net = transactions.reduce((s, t) => s + (t.credit ?? 0) - (t.debit ?? 0), 0);
+      openingBalance = round2(closingBalance - net);
+      openingBalanceDeduced = true;
+    }
 
-  if (transactions.length) {
-    const times = transactions.map((t) => toTime(t.date));
+    accounts.push({
+      name: sec.name ?? (accounts.length ? `Compte ${accounts.length + 1}` : "Compte"),
+      openingBalance,
+      openingBalanceDeduced,
+      closingBalance,
+      declaredTotalDebit: sec.totalDebit,
+      declaredTotalCredit: sec.totalCredit,
+      transactions,
+    });
+  }
+  if (ignored) warnings.push(`${ignored} ligne(s) datée(s) sans montant ignorée(s).`);
+
+  if (allTimes.length) {
     // The dates of the opening and closing balances are the statement's own period. Without
     // them, a "du … au …" is kept only if the operations fall in it: it may come from a label
     // (e.g. a Pajemploi period).
-    if (openingDate && closingDate) {
-      periodStart = openingDate;
-      periodEnd = closingDate;
+    const openingDates = sections.filter((s) => s.pending.some((p) => p.hasAmount)).map((s) => s.openingDate);
+    const datedOpenings = openingDates.filter((d): d is string => Boolean(d));
+    if (datedOpenings.length && closingDates.length) {
+      periodStart = new Date(Math.min(...datedOpenings.map(toTime))).toISOString().slice(0, 10);
+      periodEnd = new Date(Math.max(...closingDates.map(toTime))).toISOString().slice(0, 10);
     } else if (periodStart && periodEnd) {
       const from = toTime(periodStart) - 10 * 86_400_000;
       const to = toTime(periodEnd) + 10 * 86_400_000;
-      if (times.filter((t) => t < from || t > to).length > times.length * 0.2) {
+      if (allTimes.filter((t) => t < from || t > to).length > allTimes.length * 0.2) {
         periodStart = null;
         periodEnd = null;
       }
     }
-    periodStart ??= openingDate ?? new Date(Math.min(...times)).toISOString().slice(0, 10);
-    periodEnd ??= closingDate ?? new Date(Math.max(...times)).toISOString().slice(0, 10);
+    periodStart ??= datedOpenings[0] ?? new Date(Math.min(...allTimes)).toISOString().slice(0, 10);
+    periodEnd ??= closingDates[closingDates.length - 1] ?? new Date(Math.max(...allTimes)).toISOString().slice(0, 10);
   }
 
   if (!columns) {
@@ -626,10 +699,16 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
   if (guessedDirections) {
     warnings.push(`${guessedDirections} opération(s) dont le sens (débit/crédit) a été deviné : à vérifier (colonne « À vérifier »).`);
   }
-  if (openingBalance === null) {
-    warnings.push("Solde initial non trouvé : saisissez-le dans la synthèse pour obtenir le solde courant.");
-  } else if (openingBalanceDeduced) {
-    warnings.push("Solde initial non imprimé : il a été déduit du solde final ou du premier solde courant.");
+  if (accounts.length > 1) {
+    warnings.push(`Ce relevé contient ${accounts.length} comptes : chacun a ses soldes et ses contrôles dans la synthèse.`);
+  }
+  for (const account of accounts) {
+    const prefix = accounts.length > 1 ? `${account.name} : ` : "";
+    if (account.openingBalance === null) {
+      warnings.push(`${prefix}solde initial non trouvé, saisissez-le dans la synthèse pour obtenir le solde courant.`);
+    } else if (account.openingBalanceDeduced) {
+      warnings.push(`${prefix}solde initial non imprimé, il a été déduit du solde final ou du premier solde courant.`);
+    }
   }
 
   return {
@@ -637,12 +716,7 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
     iban,
     periodStart,
     periodEnd,
-    openingBalance,
-    openingBalanceDeduced,
-    closingBalance,
-    declaredTotalDebit,
-    declaredTotalCredit,
-    transactions,
+    accounts,
     warnings,
     pageCount: pages.length,
   };

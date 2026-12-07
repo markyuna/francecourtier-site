@@ -57,7 +57,8 @@ export async function buildWorkbookForFile(
 
   const pages = await extractPdfText(new Uint8Array(await data.arrayBuffer()));
   const statement = parseStatement(pages, file.created_at);
-  if (statement.transactions.length === 0) {
+  const operations = statement.accounts.reduce((sum, account) => sum + account.transactions.length, 0);
+  if (operations === 0) {
     throw new StatementParseError(
       "Aucune opération reconnue dans ce PDF : il ne s’agit peut-être pas d’un relevé de compte, ou sa mise en page n’est pas prise en charge.",
     );
@@ -68,7 +69,7 @@ export async function buildWorkbookForFile(
     client: {name: client.full_name, email: client.email, phone: client.phone},
     fileName: file.file_name,
   });
-  return {buffer, fileName: workbookFileName(client.full_name, file.file_name), operations: statement.transactions.length};
+  return {buffer, fileName: workbookFileName(client.full_name, file.file_name), operations};
 }
 
 /** Content-Disposition with a UTF-8 name and an ASCII fallback. */

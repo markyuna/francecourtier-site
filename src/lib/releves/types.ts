@@ -14,11 +14,10 @@ export type StatementTransaction = {
   page: number;
 };
 
-export type ParsedStatement = {
-  bank: string | null;
-  iban: string | null;
-  periodStart: string | null;
-  periodEnd: string | null;
+/** One account of a statement: a statement may hold several (compte de dépôt + PEA…). */
+export type StatementAccount = {
+  /** Heading printed above the account's operations ("Compte de dépôt - N° 0422…"), or "Compte". */
+  name: string;
   /** Opening balance printed on the statement (negative = débiteur). */
   openingBalance: number | null;
   /** True when the opening balance was not printed and had to be deduced. */
@@ -29,6 +28,15 @@ export type ParsedStatement = {
   declaredTotalDebit: number | null;
   declaredTotalCredit: number | null;
   transactions: StatementTransaction[];
+};
+
+export type ParsedStatement = {
+  bank: string | null;
+  iban: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  /** Accounts with at least one operation, in statement order. */
+  accounts: StatementAccount[];
   warnings: string[];
   pageCount: number;
 };

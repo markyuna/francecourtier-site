@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import type {ParsedStatement} from "./types";
+import type {ParsedStatement, StatementTransaction} from "./types";
 
 /**
  * Builds the workbook for one bank statement. Every total is an Excel formula
@@ -8,8 +8,11 @@ import type {ParsedStatement} from "./types";
  * recalculate (previews, mobile).
  *
  * Sheets, in this order: Opérations (every operation read, running balance;
- * opened first), Synthèse (balances, controls, indicators, monthly table,
- * remarks). No categories: the owner doesn't want them in the workbook.
+ * opened first), Synthèse (one block per account: balances, controls,
+ * indicators; then the monthly table and remarks). A statement can hold
+ * several accounts (compte de dépôt + PEA…): their operations follow each
+ * other on Opérations, each with its own running balance, and a "Compte"
+ * column tells them apart. No categories: the owner doesn't want them.
  */
 
 export type WorkbookClient = {name: string; email: string | null; phone: string | null};
@@ -70,17 +73,27 @@ export async function buildStatementWorkbook({
   wb.created = new Date();
   wb.calcProperties.fullCalcOnLoad = true;
 
-  const tx = statement.transactions;
-  const first = 2;
-  const last = Math.max(first, tx.length + 1); // keep valid ranges even with no operation
-  const col = (letter: string) => `${ref(OPS)}!$${letter}$${first}:$${letter}$${last}`;
+  const multi = statement.accounts.length > 1;
+  const sumOf = (list: StatementTransaction[], side: "debit" | "credit") =>
+    round2(list.reduce((s, t) => s + (t[side] ?? 0), 0));
 
-  // Pre-computed values (cached formula results).
-  const totalDebit = round2(tx.reduce((s, t) => s + (t.debit ?? 0), 0));
-  const totalCredit = round2(tx.reduce((s, t) => s + (t.credit ?? 0), 0));
-  const opening = statement.openingBalance ?? 0;
-  const net = round2(totalCredit - totalDebit);
-  const computedClosing = round2(opening + net);
+  // Row range of each account on Opérations (row 1 = header, no blank rows between accounts).
+  let nextRow = 2;
+  const accounts = statement.accounts.map((account) => {
+    const first = nextRow;
+    const last = first + account.transactions.length - 1;
+    nextRow = last + 1;
+    return {...account, first, last, openingRow: 0};
+  });
+  const tx = accounts.flatMap((a) => a.transactions);
+  const first = 2;
+  const last = Math.max(first, nextRow - 1); // keep valid ranges even with no operation
+  const col = (letter: string) => `${ref(OPS)}!$${letter}$${first}:$${letter}$${last}`;
+  const range = (letter: string, a: {first: number; last: number}) =>
+    `${ref(OPS)}!$${letter}$${a.first}:$${letter}$${a.last}`;
+
+  const totalDebit = sumOf(tx, "debit");
+  const totalCredit = sumOf(tx, "credit");
   const monthKey = (iso: string) => iso.slice(0, 7);
   const months = [...new Set(tx.map((t) => monthKey(t.date)))].sort();
 
@@ -97,7 +110,7 @@ export async function buildStatementWorkbook({
   summary.pageSetup = fitWidth("portrait");
   ops.pageSetup = {...fitWidth("landscape"), printTitlesRow: "1:1"};
 
-  // ── Synthèse: header & balances (rows referenced by Opérations) ──
+  // ── Synthèse: header ──
   summary.columns = [{width: 46}, {width: 32}, {width: 16}, {width: 16}, {width: 16}];
   summary.getCell("A1").value = `Relevé bancaire — ${client.name}`;
   summary.getCell("A1").font = {bold: true, size: 16};
@@ -117,71 +130,7 @@ export async function buildStatementWorkbook({
     cell.alignment = {horizontal: "right"};
     return r++;
   };
-
-  sectionTitle(summary, r++, "Informations");
-  put("Client", client.name);
-  if (client.email) put("E-mail", client.email);
-  if (client.phone) put("Téléphone", client.phone);
-  put("Fichier", fileName);
-  put("Banque (détectée)", statement.bank ?? "Non détectée");
-  if (statement.iban) put("IBAN", statement.iban);
-  put("Période du", statement.periodStart ? utcDate(statement.periodStart) : "—", DATE);
-  put("au", statement.periodEnd ? utcDate(statement.periodEnd) : "—", DATE);
-  put("Pages lues", statement.pageCount);
-  put("Nombre d’opérations", f(`COUNT(${col("A")})`, tx.length));
-  const linkRow = put("Détail de tous les mouvements", {
-    text: "Voir l’onglet « Opérations »",
-    hyperlink: `#${ref(OPS)}!A1`,
-  });
-  summary.getCell(`B${linkRow}`).font = {color: {argb: "FF2563EB"}, underline: true};
-
-  r += 1;
-  sectionTitle(summary, r++, "Soldes");
-  const openingRow = put(
-    statement.openingBalanceDeduced ? "Solde initial (déduit)" : "Solde initial",
-    opening,
-    EUR,
-  );
-  summary.getCell(`B${openingRow}`).fill = {type: "pattern", pattern: "solid", fgColor: {argb: INPUT}};
-  const creditRow = put("Total des crédits", f(`SUM(${col("E")})`, totalCredit), EUR);
-  const debitRow = put("Total des débits", f(`SUM(${col("D")})`, totalDebit), EUR);
-  const netRow = put("Variation nette", f(`B${creditRow}-B${debitRow}`, net), EUR);
-  const calcRow = put("Solde final calculé", f(`B${openingRow}+B${netRow}`, computedClosing), EUR);
-  summary.getRow(calcRow).font = {bold: true};
-  const printedRow = put("Solde final indiqué sur le relevé", statement.closingBalance ?? "Non trouvé", EUR);
-  const gapRow = put(
-    "Écart (calculé − indiqué)",
-    f(
-      `IF(ISNUMBER(B${printedRow}),ROUND(B${calcRow}-B${printedRow},2),"—")`,
-      statement.closingBalance === null ? "—" : round2(computedClosing - statement.closingBalance),
-    ),
-    EUR,
-  );
-  const gapCells: string[] = [`B${gapRow}`];
-
-  if (statement.declaredTotalDebit !== null || statement.declaredTotalCredit !== null) {
-    r += 1;
-    sectionTitle(summary, r++, "Contrôle des totaux imprimés");
-    if (statement.declaredTotalCredit !== null) {
-      const row = put("Total des crédits indiqué", statement.declaredTotalCredit, EUR);
-      const gap = put(
-        "Écart crédits",
-        f(`ROUND(B${creditRow}-B${row},2)`, round2(totalCredit - statement.declaredTotalCredit)),
-        EUR,
-      );
-      gapCells.push(`B${gap}`);
-    }
-    if (statement.declaredTotalDebit !== null) {
-      const row = put("Total des débits indiqué", statement.declaredTotalDebit, EUR);
-      const gap = put(
-        "Écart débits",
-        f(`ROUND(B${debitRow}-B${row},2)`, round2(totalDebit - statement.declaredTotalDebit)),
-        EUR,
-      );
-      gapCells.push(`B${gap}`);
-    }
-  }
-  for (const cell of gapCells) {
+  const flagGap = (cell: string) =>
     summary.addConditionalFormatting({
       ref: cell,
       rules: [
@@ -199,10 +148,105 @@ export async function buildStatementWorkbook({
         },
       ],
     });
+
+  sectionTitle(summary, r++, "Informations");
+  put("Client", client.name);
+  if (client.email) put("E-mail", client.email);
+  if (client.phone) put("Téléphone", client.phone);
+  put("Fichier", fileName);
+  put("Banque (détectée)", statement.bank ?? "Non détectée");
+  if (statement.iban) put("IBAN", statement.iban);
+  put("Période du", statement.periodStart ? utcDate(statement.periodStart) : "—", DATE);
+  put("au", statement.periodEnd ? utcDate(statement.periodEnd) : "—", DATE);
+  put("Pages lues", statement.pageCount);
+  if (multi) put("Comptes", accounts.map((a) => a.name).join(" · "));
+  put("Nombre d’opérations", f(`COUNT(${col("A")})`, tx.length));
+  const linkRow = put("Détail de tous les mouvements", {
+    text: "Voir l’onglet « Opérations »",
+    hyperlink: `#${ref(OPS)}!A1`,
+  });
+  summary.getCell(`B${linkRow}`).font = {color: {argb: "FF2563EB"}, underline: true};
+
+  // A statement usually runs from one month's day N to the next one's: count
+  // months from the length of the period, not from the calendar months it touches.
+  const periodDays =
+    statement.periodStart && statement.periodEnd
+      ? (utcDate(statement.periodEnd).getTime() - utcDate(statement.periodStart).getTime()) / 86_400_000 + 1
+      : 30;
+  const monthCount = Math.max(1, Math.round(periodDays / 30.44));
+
+  // ── Synthèse: one block per account (rows referenced by Opérations) ──
+  for (const account of accounts) {
+    const list = account.transactions;
+    const debit = sumOf(list, "debit");
+    const credit = sumOf(list, "credit");
+    const opening = account.openingBalance ?? 0;
+    const net = round2(credit - debit);
+    const computedClosing = round2(opening + net);
+
+    r += 1;
+    sectionTitle(summary, r++, multi ? `Compte : ${account.name}` : "Soldes");
+    if (!multi && account.name !== "Compte") put("Compte", account.name);
+    if (multi) put("Nombre d’opérations", f(`COUNT(${range("A", account)})`, list.length));
+    account.openingRow = put(account.openingBalanceDeduced ? "Solde initial (déduit)" : "Solde initial", opening, EUR);
+    summary.getCell(`B${account.openingRow}`).fill = {type: "pattern", pattern: "solid", fgColor: {argb: INPUT}};
+    const creditRow = put("Total des crédits", f(`SUM(${range("E", account)})`, credit), EUR);
+    const debitRow = put("Total des débits", f(`SUM(${range("D", account)})`, debit), EUR);
+    const netRow = put("Variation nette", f(`B${creditRow}-B${debitRow}`, net), EUR);
+    const calcRow = put("Solde final calculé", f(`B${account.openingRow}+B${netRow}`, computedClosing), EUR);
+    summary.getRow(calcRow).font = {bold: true};
+    const printedRow = put("Solde final indiqué sur le relevé", account.closingBalance ?? "Non trouvé", EUR);
+    flagGap(
+      `B${put(
+        "Écart (calculé − indiqué)",
+        f(
+          `IF(ISNUMBER(B${printedRow}),ROUND(B${calcRow}-B${printedRow},2),"—")`,
+          account.closingBalance === null ? "—" : round2(computedClosing - account.closingBalance),
+        ),
+        EUR,
+      )}`,
+    );
+    if (account.declaredTotalCredit !== null) {
+      const row = put("Total des crédits indiqué", account.declaredTotalCredit, EUR);
+      flagGap(`B${put("Écart crédits", f(`ROUND(B${creditRow}-B${row},2)`, round2(credit - account.declaredTotalCredit)), EUR)}`);
+    }
+    if (account.declaredTotalDebit !== null) {
+      const row = put("Total des débits indiqué", account.declaredTotalDebit, EUR);
+      flagGap(`B${put("Écart débits", f(`ROUND(B${debitRow}-B${row},2)`, round2(debit - account.declaredTotalDebit)), EUR)}`);
+    }
+
+    // Indicators.
+    let running = opening;
+    let lowest = opening;
+    let overdrawn = 0;
+    for (const t of list) {
+      running = round2(running + (t.credit ?? 0) - (t.debit ?? 0));
+      lowest = Math.min(lowest, running);
+      if (running < 0) overdrawn += 1;
+    }
+    put(`Crédits (moyenne sur ${monthCount} mois)`, f(`ROUND(B${creditRow}/${monthCount},2)`, round2(credit / monthCount)), EUR);
+    put(`Débits (moyenne sur ${monthCount} mois)`, f(`ROUND(B${debitRow}/${monthCount},2)`, round2(debit / monthCount)), EUR);
+    put("Plus gros crédit", f(`MAX(${range("E", account)})`, Math.max(0, ...list.map((t) => t.credit ?? 0))), EUR);
+    put("Plus gros débit", f(`MAX(${range("D", account)})`, Math.max(0, ...list.map((t) => t.debit ?? 0))), EUR);
+    put("Solde le plus bas", f(`MIN(B${account.openingRow},${range("G", account)})`, lowest), EUR);
+    const overdrawnRow = put("Opérations laissant le compte à découvert", f(`COUNTIF(${range("G", account)},"<0")`, overdrawn));
+    summary.addConditionalFormatting({
+      ref: `B${overdrawnRow}`,
+      rules: [
+        {
+          type: "cellIs",
+          operator: "greaterThan",
+          priority: 3,
+          formulae: ["0"],
+          style: {font: {bold: true, color: {argb: "FFB91C1C"}}},
+        },
+      ],
+    });
   }
 
   // ── Opérations ──
-  // A Date · B Date de valeur · C Libellé · D Débit · E Crédit · F Montant · G Solde · H Mois · I Page · J À vérifier
+  // A Date · B Date de valeur · C Libellé · D Débit · E Crédit · F Montant · G Solde · H Mois
+  // · [I Compte, with several accounts] · Page · À vérifier
   ops.columns = [
     {header: "Date", key: "date", width: 12},
     {header: "Date de valeur", key: "valueDate", width: 14},
@@ -212,104 +256,65 @@ export async function buildStatementWorkbook({
     {header: "Montant", key: "amount", width: 14},
     {header: "Solde", key: "balance", width: 15},
     {header: "Mois", key: "month", width: 12},
+    ...(multi ? [{header: "Compte", key: "account", width: 34}] : []),
     {header: "Page", key: "page", width: 7},
     {header: "À vérifier", key: "check", width: 14},
   ];
   styleHeader(ops.getRow(1));
 
-  let running = opening;
-  let lowest = opening;
-  let overdrawn = 0;
-  tx.forEach((t, index) => {
-    const n = first + index;
-    const amount = round2((t.credit ?? 0) - (t.debit ?? 0));
-    running = round2(running + amount);
-    lowest = Math.min(lowest, running);
-    if (running < 0) overdrawn += 1;
-    const row = ops.getRow(n);
-    row.values = {
-      date: utcDate(t.date),
-      valueDate: t.valueDate ? utcDate(t.valueDate) : null,
-      label: t.label,
-      debit: t.debit,
-      credit: t.credit,
-      amount: f(`E${n}-D${n}`, amount),
-      balance: f(index === 0 ? `${ref(SUM)}!$B$${openingRow}+F${n}` : `G${n - 1}+F${n}`, running),
-      month: f(`DATE(YEAR(A${n}),MONTH(A${n}),1)`, utcDate(`${monthKey(t.date)}-01`)),
-      page: t.page,
-      check: t.uncertain ? "Sens deviné" : null,
-    };
-    row.getCell("check").font = {color: {argb: "FFB45309"}, bold: true};
-  });
+  for (const account of accounts) {
+    let running = account.openingBalance ?? 0;
+    account.transactions.forEach((t, index) => {
+      const n = account.first + index;
+      const amount = round2((t.credit ?? 0) - (t.debit ?? 0));
+      running = round2(running + amount);
+      const row = ops.getRow(n);
+      row.values = {
+        date: utcDate(t.date),
+        valueDate: t.valueDate ? utcDate(t.valueDate) : null,
+        label: t.label,
+        debit: t.debit,
+        credit: t.credit,
+        amount: f(`E${n}-D${n}`, amount),
+        // Each account's running balance starts from its own opening balance.
+        balance: f(index === 0 ? `${ref(SUM)}!$B$${account.openingRow}+F${n}` : `G${n - 1}+F${n}`, running),
+        month: f(`DATE(YEAR(A${n}),MONTH(A${n}),1)`, utcDate(`${monthKey(t.date)}-01`)),
+        ...(multi ? {account: account.name} : {}),
+        page: t.page,
+        check: t.uncertain ? "Sens deviné" : null,
+      };
+      row.getCell("check").font = {color: {argb: "FFB45309"}, bold: true};
+    });
+  }
   ops.getColumn("date").numFmt = DATE;
   ops.getColumn("valueDate").numFmt = DATE;
   ops.getColumn("month").numFmt = "mmm yyyy";
   for (const key of ["debit", "credit", "amount", "balance"]) ops.getColumn(key).numFmt = EUR;
   ops.getRow(1).numFmt = "General";
-  ops.autoFilter = {from: "A1", to: `J${last}`};
+  ops.autoFilter = {from: "A1", to: {row: last, column: ops.columns.length}};
 
   // Filter-aware totals under the table.
   const totalRow = ops.getRow(last + 2);
   totalRow.getCell(3).value = "Total (opérations visibles)";
   totalRow.getCell(4).value = f(`SUBTOTAL(109,D${first}:D${last})`, totalDebit);
   totalRow.getCell(5).value = f(`SUBTOTAL(109,E${first}:E${last})`, totalCredit);
-  totalRow.getCell(6).value = f(`SUBTOTAL(109,F${first}:F${last})`, net);
+  totalRow.getCell(6).value = f(`SUBTOTAL(109,F${first}:F${last})`, round2(totalCredit - totalDebit));
   totalRow.font = {bold: true};
   totalRow.eachCell((cell) => {
     cell.border = {top: {style: "thin", color: {argb: "FF171717"}}};
   });
 
-  // ── Synthèse: indicators ──
-  r += 1;
-  sectionTitle(summary, r++, "Indicateurs pour l’étude");
-  // A statement usually runs from one month's day N to the next one's: count
-  // months from the length of the period, not from the calendar months it touches.
-  const periodDays =
-    statement.periodStart && statement.periodEnd
-      ? (utcDate(statement.periodEnd).getTime() - utcDate(statement.periodStart).getTime()) / 86_400_000 + 1
-      : 30;
-  const monthCount = Math.max(1, Math.round(periodDays / 30.44));
-  put(
-    `Crédits (moyenne sur ${monthCount} mois)`,
-    f(`ROUND(B${creditRow}/${monthCount},2)`, round2(totalCredit / monthCount)),
-    EUR,
-  );
-  put(
-    `Débits (moyenne sur ${monthCount} mois)`,
-    f(`ROUND(B${debitRow}/${monthCount},2)`, round2(totalDebit / monthCount)),
-    EUR,
-  );
-  put("Plus gros crédit", f(`MAX(${col("E")})`, tx.length ? Math.max(0, ...tx.map((t) => t.credit ?? 0)) : 0), EUR);
-  put("Plus gros débit", f(`MAX(${col("D")})`, tx.length ? Math.max(0, ...tx.map((t) => t.debit ?? 0)) : 0), EUR);
-  put("Solde le plus bas", f(`MIN(B${openingRow},${col("G")})`, tx.length ? lowest : opening), EUR);
-  const overdrawnRow = put(
-    "Opérations laissant le compte à découvert",
-    f(`COUNTIF(${col("G")},"<0")`, overdrawn),
-  );
-  summary.addConditionalFormatting({
-    ref: `B${overdrawnRow}`,
-    rules: [
-      {
-        type: "cellIs",
-        operator: "greaterThan",
-        priority: 3,
-        formulae: ["0"],
-        style: {font: {bold: true, color: {argb: "FFB91C1C"}}},
-      },
-    ],
-  });
-
   // ── Synthèse: monthly table ──
   r += 1;
-  sectionTitle(summary, r++, "Synthèse mensuelle", 5);
+  sectionTitle(summary, r++, multi ? "Synthèse mensuelle (tous comptes)" : "Synthèse mensuelle", 5);
   const monthHeader = summary.getRow(r++);
   monthHeader.values = ["Mois", "Crédits", "Débits", "Net", "Opérations"];
   styleHeader(monthHeader);
   const monthFirst = r;
   for (const month of months) {
     const inMonth = tx.filter((t) => monthKey(t.date) === month);
-    const credit = round2(inMonth.reduce((s, t) => s + (t.credit ?? 0), 0));
-    const debit = round2(inMonth.reduce((s, t) => s + (t.debit ?? 0), 0));
+    const credit = sumOf(inMonth, "credit");
+    const debit = sumOf(inMonth, "debit");
     const row = summary.getRow(r);
     row.getCell(1).value = utcDate(`${month}-01`);
     row.getCell(1).numFmt = "mmmm yyyy";
@@ -325,7 +330,7 @@ export async function buildStatementWorkbook({
   if (months.length) {
     const row = summary.getRow(r);
     row.getCell(1).value = "Total";
-    const results = [totalCredit, totalDebit, net, tx.length];
+    const results = [totalCredit, totalDebit, round2(totalCredit - totalDebit), tx.length];
     (["B", "C", "D", "E"] as const).forEach((letter, i) => {
       const cell = row.getCell(i + 2);
       cell.value = f(`SUM(${letter}${monthFirst}:${letter}${r - 1})`, results[i]);
