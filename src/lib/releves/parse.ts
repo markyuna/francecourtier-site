@@ -89,14 +89,19 @@ function toTime(iso: string): number {
 }
 
 const AMOUNT =
-  /^([+-])?\s*(\d{1,3}(?:[ .  ]\d{3})+|\d+)[,.](\d{2})\s*(?:€|eur)?\s*([+-]|cr|db|c|d)?$/i;
+  /^([+-])?\s*(\d{1,3}(?:[ .  ]\d{3})+|\d+)([,.])(\d{2})\s*(?:€|eur)?\s*([+-]|cr|db|c|d)?$/i;
 
-/** Parses "1 234,56", "-12,50", "1.234,56 €", "12,50-", "12,50 CR". */
-export function parseAmount(raw: string): {value: number; sign: -1 | 0 | 1} | null {
+/**
+ * Parses "1 234,56", "-12,50", "1.234,56 €", "12,50-", "12,50 CR".
+ * With `commaDecimals` (French statements), "14.09" is not an amount: it is a
+ * date, typically in the "Valeur" column.
+ */
+export function parseAmount(raw: string, commaDecimals = false): {value: number; sign: -1 | 0 | 1} | null {
   const text = raw.replace(/[  ]/g, " ").replace(/^€\s*/, "").trim();
   const match = AMOUNT.exec(text);
   if (!match) return null;
-  const [, lead, intPart, decimals, trail] = match;
+  const [, lead, intPart, separator, decimals, trail] = match;
+  if (commaDecimals && separator === ".") return null;
   const value = Number(`${intPart.replace(/[ .]/g, "")}.${decimals}`);
   if (!Number.isFinite(value)) return null;
   const marker = (lead ?? trail ?? "").toLowerCase();
@@ -271,7 +276,47 @@ const BANKS: [string, RegExp][] = [
   ["Banque de Savoie", /banque de savoie/],
 ];
 
-function detectBank(text: string): string | null {
+/** French bank codes (5 digits after "FR76" in the IBAN, first number of the RIB). */
+const BANK_CODES: Record<string, string> = {
+  "30004": "BNP Paribas",
+  "30003": "Société Générale",
+  "30002": "LCL",
+  "20041": "La Banque Postale",
+  "30066": "CIC",
+  "10096": "CIC",
+  "10278": "Crédit Mutuel",
+  "15589": "Crédit Mutuel de Bretagne",
+  "15629": "Crédit Mutuel",
+  "40618": "BoursoBank",
+  "14518": "Fortuneo",
+  "30438": "ING",
+  "30056": "HSBC",
+  "14690": "Monabanq",
+  "16218": "BforBank",
+  "12548": "AXA Banque",
+  "30076": "Crédit du Nord",
+  "42559": "Crédit Coopératif",
+  "16958": "Qonto",
+  "17418": "Shine",
+  "16598": "Nickel",
+  "18370": "Orange Bank",
+  "40978": "Banque Palatine",
+};
+
+function bankFromCode(code: string): string | null {
+  if (BANK_CODES[code]) return BANK_CODES[code];
+  // Regional networks: Crédit Agricole codes end in 6, Caisse d'Épargne in 5, Banque Populaire in 7.
+  if (/^1\d{3}6$/.test(code)) return "Crédit Agricole";
+  if (/^1\d{3}5$/.test(code)) return "Caisse d'Épargne";
+  if (/^1\d{3}7$/.test(code)) return "Banque Populaire";
+  return null;
+}
+
+function detectBank(text: string, iban: string | null): string | null {
+  const code = iban?.replace(/\s+/g, "").slice(4, 9) ?? /\brib\s*:?\s*(\d{5})\s/.exec(text)?.[1];
+  const fromCode = code ? bankFromCode(code) : null;
+  if (fromCode) return fromCode;
+
   let best: {name: string; index: number} | null = null;
   for (const [name, re] of BANKS) {
     const match = re.exec(text);
@@ -281,7 +326,7 @@ function detectBank(text: string): string | null {
 }
 
 function detectIban(text: string): string | null {
-  const match = /\bFR\d{2}(?:\s?[0-9A-Z]{4}){5}\s?[0-9A-Z]{3}\b/.exec(text.toUpperCase());
+  const match = /\bFR\d{2}(?:\s?[0-9A-Z]{4}){5}\s?[0-9A-Z]{3}\b/.exec(text.toUpperCase().replace(/\s+/g, " "));
   return match ? match[0].replace(/\s+/g, "").replace(/(.{4})/g, "$1 ").trim() : null;
 }
 
@@ -294,6 +339,12 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
   const lines = pages.flatMap(buildLines);
   const fullText = normalizeText(lines.map((l) => l.text).join("\n"));
   const rawText = pages.flatMap((p) => p.items.map((i) => i.str)).join(" ");
+  // French statements write decimals with a comma; then "14.09" is a date, not an amount.
+  const commaDecimals =
+    lines.flatMap((l) => l.segments).filter((seg) => /^[+-]?\d{1,3}(?:[ .\u00a0\u202f]?\d{3})*,\d{2}\b/.test(seg.text)).length >= 2;
+  const amountOf = (text: string) => parseAmount(text, commaDecimals);
+
+  const iban = detectIban(rawText);
 
   // ── Period & reference date for years ──
   const fullDates: number[] = [];
@@ -352,7 +403,7 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
     const lineItems = (itemsByPage.get(line.page) ?? []).filter(
       (i) => Math.abs(i.y - line.y) <= Math.max(2, i.fontSize * 0.45),
     );
-    const hasAmountSegment = line.segments.some((s) => parseAmount(s.text));
+    const hasAmountSegment = line.segments.some((s) => amountOf(s.text));
     if (!hasAmountSegment) {
       const detected = detectColumns(lineItems);
       if (detected) {
@@ -367,7 +418,7 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
     const amounts: Amount[] = [];
     while (segments.length > 1 && amounts.length < 3) {
       const last = segments[segments.length - 1];
-      const parsed = parseAmount(last.text);
+      const parsed = amountOf(last.text);
       if (!parsed) break;
       amounts.unshift({...parsed, x: last.x, xEnd: last.xEnd});
       segments.pop();
@@ -464,7 +515,7 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
       const gap = current.y - line.y;
       const close = line.page === current.tx.page && gap > 0 && gap < current.fontSize * 3.2;
       const aligned = (labelSegments[0]?.x ?? line.segments[0]?.x ?? 0) >= current.labelX - current.fontSize;
-      if (close && aligned && !NOISE.test(normLine) && current.continuations < 4) {
+      if (close && aligned && !NOISE.test(normLine) && current.continuations < 8) {
         if (label) current.tx.label += ` ${label}`;
         if (amounts.length && !current.hasAmount) current.hasAmount = applyAmounts(current, amounts, columns);
         current.y = line.y;
@@ -546,8 +597,8 @@ export function parseStatement(pages: PdfPageText[], fallbackDate: string): Pars
   }
 
   return {
-    bank: detectBank(fullText),
-    iban: detectIban(rawText),
+    bank: detectBank(fullText, iban),
+    iban,
     periodStart,
     periodEnd,
     openingBalance,

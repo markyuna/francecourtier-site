@@ -12,6 +12,7 @@ export const STATEMENT_CATEGORIES = [
   "Impôts / taxes",
   "Énergie / télécoms",
   "Alimentation",
+  "Achats / shopping",
   "Transport",
   "Abonnements / loisirs",
   "Épargne",
@@ -58,7 +59,7 @@ const RULES: Rule[] = [
   {
     category: "Crédits / prêts",
     pattern:
-      /\b(ech(eance)?\.? ?pret|echeance|remb(oursement|t)?\.? pret|pret immo|credit conso|cofidis|cetelem|sofinco|franfinance|younited|oney|floa|carrefour banque|financo|cofinoga|cetelem|credit renouvelable|diac|psa banque|rci banque|\bloa\b|\blld\b)/,
+      /\b(ech(eance)?\.? ?pret|remb(oursement|t)?\.? pret|pret immo|credit conso|cofidis|cetelem|sofinco|franfinance|younited|oney|floa|carrefour banque|financo|cofinoga|cetelem|credit renouvelable|diac|psa banque|rci banque|\bloa\b|\blld\b)/,
   },
   {
     category: "Impôts / taxes",
@@ -81,7 +82,12 @@ const RULES: Rule[] = [
   {
     category: "Alimentation",
     pattern:
-      /\b(carrefour|leclerc|auchan|intermarche|lidl|aldi|monoprix|franprix|casino|super ?u|hyper ?u|picard|grand frais|biocoop|netto|\bcora\b|naturalia|boulangerie|uber ?eats|deliveroo)/,
+      /\b(carrefour|leclerc|auchan|intermarche|lidl|aldi|monoprix|franprix|casino|super ?u|hyper ?u|picard|grand frais|biocoop|netto|\bcora\b|naturalia|boulangerie|uber\W*eats|deliveroo|restau|subway|mc ?donald|burger king|\bkfc\b|starbucks|domino)/,
+  },
+  {
+    category: "Achats / shopping",
+    pattern:
+      /\b(amazon|shein|vinted|ikea|leroy merlin|castorama|brico|primark|zara|bershka|\bh ?& ?m\b|\baction\b|fnac|darty|decathlon|cdiscount|\bb ?& ?m\b|kiabi|temu|aliexpress|boulanger|but\b|conforama|zalando)/,
   },
   {
     category: "Transport",
@@ -99,7 +105,8 @@ const RULES: Rule[] = [
   },
   {category: "Virements émis", side: "debit", pattern: /\b(vir|virement|vrt)/},
   {category: "Prélèvements", pattern: /\b(prlv|prelevement|prelev)/},
-  {category: "Carte bancaire", pattern: /\b(cb|carte|paiement par carte|achat|fact\.? ?\d)/},
+  // "DU 120926 MARCHAND": card payment line on BNP-style statements.
+  {category: "Carte bancaire", pattern: /\b(cb|carte|paiement par carte|achat|fact\.? ?\d)|^du \d{6}\b/},
 ];
 
 export function normalizeText(value: string): string {
