@@ -8,8 +8,9 @@ import type {ParsedStatement} from "./types";
  * reflected everywhere. Cached results are written too, for viewers that
  * don't recalculate (previews, mobile).
  *
- * Sheets: Synthèse (balances, controls, indicators, monthly table, remarks),
- * Opérations (one row per operation, running balance), Catégories.
+ * Sheets, in this order: Opérations (every operation read, running balance;
+ * opened first), Synthèse (balances, controls, indicators, monthly table,
+ * remarks), Catégories.
  */
 
 export type WorkbookClient = {name: string; email: string | null; phone: string | null};
@@ -85,8 +86,9 @@ export async function buildStatementWorkbook({
   const monthKey = (iso: string) => iso.slice(0, 7);
   const months = [...new Set(tx.map((t) => monthKey(t.date)))].sort();
 
-  const summary = wb.addWorksheet(SUM, {views: [{showGridLines: false}]});
+  // Opérations first: the workbook opens on the full list of movements.
   const ops = wb.addWorksheet(OPS, {views: [{state: "frozen", ySplit: 1}]});
+  const summary = wb.addWorksheet(SUM, {views: [{showGridLines: false}]});
   const cats = wb.addWorksheet(CAT, {views: [{state: "frozen", ySplit: 1}]});
   const fitWidth = (orientation: "portrait" | "landscape"): Partial<ExcelJS.PageSetup> => ({
     paperSize: 9, // A4
@@ -138,6 +140,11 @@ export async function buildStatementWorkbook({
   put("au", statement.periodEnd ? utcDate(statement.periodEnd) : "—", DATE);
   put("Pages lues", statement.pageCount);
   put("Nombre d’opérations", f(`COUNT(${col("A")})`, tx.length));
+  const linkRow = put("Détail de tous les mouvements", {
+    text: "Voir l’onglet « Opérations »",
+    hyperlink: `#${ref(OPS)}!A1`,
+  });
+  summary.getCell(`B${linkRow}`).font = {color: {argb: "FF2563EB"}, underline: true};
 
   r += 1;
   sectionTitle(summary, r++, "Soldes");
