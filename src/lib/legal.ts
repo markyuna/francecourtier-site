@@ -21,8 +21,25 @@ export const LEGAL = {
   publicationDirector: "Samya MARSAOUI, présidente de France Courtier" as string | null,
   // Courtier en opérations de banque et en services de paiement (COBSP)
   // et/ou courtier en assurance (COA)
+  // Registre ORIAS (relevé du 15/12/2026) : inscription au nom de Samya MARSAOUI,
+  // MIOBSP depuis le 26/01/2024 ; la catégorie COBSP a été supprimée le 20/02/2026.
   orias: "23005319" as string | null,
-  oriasCategories: null as string | null,
+  oriasHolder: "Samya MARSAOUI" as string | null,
+  oriasCategories:
+    "Mandataire d’intermédiaire en opérations de banque et en services de paiement (MIOBSP), à titre principal" as
+      | string
+      | null,
+  // Établissements pour le compte desquels l’activité est exercée (mandants ORIAS)
+  mandants: [
+    {name: "ASC CREDITS", orias: "07006221", services: "regroupement de crédits"},
+    {
+      name: "CAP 100 FINANCE",
+      orias: "12066041",
+      services: "regroupement de crédits, crédits à la consommation",
+    },
+  ] as ReadonlyArray<{name: string; orias: string; services: string}>,
+  professionalAssociation:
+    "LA COMPAGNIE IOBSP, 8 rue Godot de Mauroy, 75009 Paris" as string | null,
   professionalLiability: null as string | null, // assureur RCP + n° de contrat
   mediator: null as string | null, // médiateur de la consommation
   phone: "06 28 90 61 30",
