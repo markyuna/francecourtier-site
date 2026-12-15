@@ -33,12 +33,29 @@ export default function MentionsLegalesPage() {
       <LegalSection title="Statut réglementaire">
         <p>
           France Courtier exerce une activité d’intermédiation en opérations de banque et en
-          services de paiement et/ou en assurance, soumise au contrôle de l’Autorité de contrôle
-          prudentiel et de résolution (ACPR), 4 place de Budapest, CS 92459, 75436 Paris Cedex 09.
+          services de paiement, soumise au contrôle de l’Autorité de contrôle prudentiel et de
+          résolution (ACPR), 4 place de Budapest, CS 92459, 75436 Paris Cedex 09. Elle n’est pas
+          habilitée à encaisser des fonds.
         </p>
         <dl>
-          <LegalField label="N° d’immatriculation ORIAS" value={LEGAL.orias} />
-          <LegalField label="Catégories d’inscription" value={LEGAL.oriasCategories} />
+          <LegalField
+            label="N° d’immatriculation ORIAS"
+            value={
+              LEGAL.orias && LEGAL.oriasHolder ? `${LEGAL.orias} (${LEGAL.oriasHolder})` : LEGAL.orias
+            }
+          />
+          <LegalField label="Catégorie d’inscription" value={LEGAL.oriasCategories} />
+          <LegalField
+            label="Établissements mandants"
+            value={
+              LEGAL.mandants.length
+                ? LEGAL.mandants
+                    .map((m) => `${m.name} (ORIAS ${m.orias}) : ${m.services}`)
+                    .join(" ; ")
+                : null
+            }
+          />
+          <LegalField label="Association professionnelle" value={LEGAL.professionalAssociation} />
           <LegalField label="Assurance responsabilité civile professionnelle" value={LEGAL.professionalLiability} />
         </dl>
         <p>
