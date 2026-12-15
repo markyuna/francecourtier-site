@@ -45,6 +45,18 @@ export default function PolitiqueConfidentialitePage() {
           informations que vous saisissez dans le message.
         </p>
         <p>
+          <strong className="font-medium text-neutral-950">Simulateur.</strong> Les calculs du
+          simulateur sont réalisés dans votre navigateur et ne sont pas enregistrés. Si vous
+          demandez à recevoir votre simulation par e-mail ou à être rappelé, nous enregistrons,
+          avec votre accord, votre nom, votre e-mail, votre téléphone et le résultat de la
+          simulation (type, verdict et principaux chiffres saisis ou calculés).
+        </p>
+        <p>
+          <strong className="font-medium text-neutral-950">Demande de partenariat.</strong> Pour
+          les professionnels qui souhaitent nous recommander leurs clients : nom, société,
+          profession, e-mail, téléphone, ville et message.
+        </p>
+        <p>
           <strong className="font-medium text-neutral-950">Provenance de votre demande.</strong>{" "}
           Si vous répondez à la question facultative « Comment nous avez-vous connus ? », votre
           réponse, ainsi que les paramètres de campagne éventuellement présents dans l’adresse de
@@ -66,6 +78,14 @@ export default function PolitiqueConfidentialitePage() {
           </li>
           <li>
             Répondre à vos messages : intérêt légitime à répondre aux sollicitations reçues.
+          </li>
+          <li>
+            Vous envoyer votre simulation ou vous rappeler à son sujet : votre consentement, que
+            vous pouvez retirer à tout moment en nous écrivant.
+          </li>
+          <li>
+            Étudier une demande de partenariat et suivre les demandes transmises par un
+            partenaire (lien de recommandation) : intérêt légitime.
           </li>
           <li>
             Savoir quels moyens de communication nous amènent des clients (provenance des

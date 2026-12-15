@@ -87,3 +87,28 @@ export function parseDevisParams(params: RawParams): DevisInitialValues {
 
   return out;
 }
+
+/**
+ * Chemin /devis pré-rempli, reconstruit à partir d’un pré-remplissage reçu du
+ * navigateur : seules les valeurs admises par parseDevisParams sont gardées, et
+ * le lien pointe toujours vers ce site (utilisable sans risque dans un e-mail).
+ */
+export function devisPathFromUntrusted(raw: unknown, extra: Record<string, string> = {}): string {
+  const record: RawParams = {};
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    for (const [key, value] of Object.entries(raw)) {
+      if (typeof value === "string") record[key] = value;
+      else if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+        record[key] = String(Math.round(value));
+      }
+    }
+  }
+
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(parseDevisParams(record))) {
+    if (value) params.set(key, value);
+  }
+  params.set("from", "simulateur");
+  for (const [key, value] of Object.entries(extra)) params.set(key, value);
+  return `/devis?${params.toString()}`;
+}

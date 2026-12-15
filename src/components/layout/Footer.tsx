@@ -15,6 +15,7 @@ const company = [
   {href: "/avis", label: "Avis clients"},
   {href: "/simulateur", label: "Simulateur d’éligibilité"},
   {href: "/devis", label: "Demander un devis"},
+  {href: "/partenaires", label: "Devenir partenaire"},
   {href: "/contact", label: "Contact"},
 ];
 

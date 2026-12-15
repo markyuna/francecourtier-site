@@ -2,11 +2,19 @@
 "use client";
 
 import {useMemo, useOptimistic, useState, useTransition} from "react";
-import {CalendarDays, Loader2, Mail, Phone, Search} from "lucide-react";
+import Link from "next/link";
+import {CalendarDays, Link2, Loader2, Mail, Phone, Search} from "lucide-react";
 
 import {updateMessageStatus} from "@/app/admin/(protected)/messages/actions";
 import {formatLeadSource, formatUtm} from "@/lib/lead-source";
-import {CONTACT_STATUSES, type ContactMessage, type ContactStatus} from "@/types/contact";
+import {
+  CONTACT_KINDS,
+  CONTACT_STATUSES,
+  type ContactKind,
+  type ContactMessage,
+  type ContactStatus,
+} from "@/types/contact";
+import {SIMULATOR_LABELS, VERDICT_LABELS} from "@/lib/simulateurs/labels";
 
 type DashboardMessagesProps = {
   messages: ContactMessage[];
@@ -46,9 +54,79 @@ function getStatusStyles(status: string) {
   }
 }
 
+const KIND_LABELS: Record<ContactKind, {label: string; plural: string; className: string}> = {
+  contact: {label: "Contact", plural: "Messages de contact", className: "border-neutral-200 bg-neutral-50 text-neutral-600"},
+  simulation: {label: "Simulateur", plural: "Demandes du simulateur", className: "border-amber-200 bg-amber-50 text-amber-700"},
+  partenaire: {label: "Partenariat", plural: "Candidatures partenaires", className: "border-violet-200 bg-violet-50 text-violet-700"},
+};
+
+const boxClass =
+  "mt-4 whitespace-pre-line break-words rounded-[24px] border border-neutral-200 bg-neutral-50 p-4 text-sm leading-7 text-neutral-700";
+
+/** Corps du message : résultat de simulation ou fiche partenaire structurés, sinon le texte. */
+function MessageBody({item}: {item: ContactMessage}) {
+  if (item.kind === "simulation" && item.details && "simulator" in item.details) {
+    const d = item.details;
+    const callback = item.message.includes("Souhaite être rappelé");
+    return (
+      <div className={boxClass.replace("whitespace-pre-line ", "")}>
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-amber-700">
+          {[
+            SIMULATOR_LABELS[d.simulator] ?? "Simulateur",
+            VERDICT_LABELS[d.verdict],
+            callback ? "souhaite être rappelé" : "simulation envoyée par e-mail",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <p className="mt-1 font-semibold text-neutral-950">{d.headline}</p>
+        {d.summary ? <p className="mt-1">{d.summary}</p> : null}
+        {d.metrics.length ? (
+          <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+            {d.metrics.map((m) => (
+              <div key={m.label} className="rounded-2xl bg-white px-3 py-2">
+                <dt className="text-xs text-neutral-500">{m.label}</dt>
+                <dd className="font-semibold text-neutral-950">{m.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        <p className="mt-3 text-xs text-neutral-500">
+          Chiffres calculés dans le navigateur du visiteur, à partir de ses saisies.
+        </p>
+      </div>
+    );
+  }
+
+  if (item.kind === "partenaire" && item.details && "profession" in item.details) {
+    const d = item.details;
+    const text = item.message.split("\n\n").slice(1).join("\n\n");
+    return (
+      <div className={boxClass}>
+        <p className="font-semibold text-neutral-950">
+          {d.profession}
+          {d.company ? ` · ${d.company}` : ""}
+          {d.city ? ` · ${d.city}` : ""}
+        </p>
+        {text ? <p className="mt-2">{text}</p> : null}
+        <Link
+          href={`/admin/partenaires?nom=${encodeURIComponent(d.company || item.name)}`}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white px-4 py-2 text-xs font-semibold text-violet-700 transition hover:border-violet-300"
+        >
+          <Link2 className="h-3.5 w-3.5" aria-hidden />
+          Créer son lien de recommandation
+        </Link>
+      </div>
+    );
+  }
+
+  return <p className={boxClass}>{item.message}</p>;
+}
+
 export default function DashboardMessages({messages, errorMessage}: DashboardMessagesProps) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [kindFilter, setKindFilter] = useState<ContactKind | "all">("all");
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [statusError, setStatusError] = useState<{id: number; message: string} | null>(null);
   const [, startTransition] = useTransition();
@@ -75,13 +153,16 @@ export default function DashboardMessages({messages, errorMessage}: DashboardMes
     const normalizedQuery = query.trim().toLowerCase();
     return optimisticMessages.filter((item) => {
       const matchesStatus = statusFilter === "all" ? true : item.status === statusFilter;
+      const matchesKind = kindFilter === "all" ? true : item.kind === kindFilter;
       const haystack = [item.name, item.email, item.phone, item.message]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
-      return matchesStatus && (normalizedQuery ? haystack.includes(normalizedQuery) : true);
+      return (
+        matchesStatus && matchesKind && (normalizedQuery ? haystack.includes(normalizedQuery) : true)
+      );
     });
-  }, [optimisticMessages, query, statusFilter]);
+  }, [optimisticMessages, query, statusFilter, kindFilter]);
 
   const stats = useMemo(
     () => ({
@@ -97,7 +178,7 @@ export default function DashboardMessages({messages, errorMessage}: DashboardMes
       <div className="space-y-6">
         <section className="grid grid-cols-3 gap-3 sm:gap-4">
           {[
-            {label: "Total messages", value: stats.total},
+            {label: "Total", value: stats.total},
             {label: "Nouveaux", value: stats.newCount},
             {label: "Traités", value: stats.handled},
           ].map((tile) => (
@@ -114,8 +195,8 @@ export default function DashboardMessages({messages, errorMessage}: DashboardMes
         </section>
 
         <section className="rounded-[32px] border border-neutral-200 bg-white p-4 shadow-sm md:p-6">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
-            <div className="relative">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_220px]">
+            <div className="relative sm:col-span-2 lg:col-span-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
               <input
                 type="text"
@@ -137,6 +218,20 @@ export default function DashboardMessages({messages, errorMessage}: DashboardMes
               <option value="handled">Traités</option>
               <option value="archived">Archivés</option>
             </select>
+
+            <select
+              value={kindFilter}
+              onChange={(event) => setKindFilter(event.target.value as ContactKind | "all")}
+              aria-label="Filtrer par type"
+              className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-400"
+            >
+              <option value="all">Tous les types</option>
+              {CONTACT_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {KIND_LABELS[kind].plural}
+                </option>
+              ))}
+            </select>
           </div>
         </section>
 
@@ -150,7 +245,8 @@ export default function DashboardMessages({messages, errorMessage}: DashboardMes
           <section className="rounded-[32px] border border-neutral-200 bg-white p-10 text-center shadow-sm">
             <p className="text-lg font-medium text-neutral-900">Aucun message trouvé</p>
             <p className="mt-2 text-sm text-neutral-500">
-              Les messages envoyés depuis la page Contact apparaîtront ici.
+              Les messages de la page Contact, les demandes du simulateur et les candidatures
+              de partenaires apparaîtront ici.
             </p>
           </section>
         ) : (
@@ -172,6 +268,14 @@ export default function DashboardMessages({messages, errorMessage}: DashboardMes
                           )}
                         >
                           {formatStatus(item.status)}
+                        </span>
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold",
+                            KIND_LABELS[item.kind].className,
+                          )}
+                        >
+                          {KIND_LABELS[item.kind].label}
                         </span>
                         <span className="text-xs uppercase tracking-[0.18em] text-neutral-400">
                           #{item.id}
@@ -223,9 +327,7 @@ export default function DashboardMessages({messages, errorMessage}: DashboardMes
                     </p>
                   ) : null}
 
-                  <p className="mt-4 whitespace-pre-line break-words rounded-[24px] border border-neutral-200 bg-neutral-50 p-4 text-sm leading-7 text-neutral-700">
-                    {item.message}
-                  </p>
+                  <MessageBody item={item} />
 
                   <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div className="flex flex-wrap gap-2">

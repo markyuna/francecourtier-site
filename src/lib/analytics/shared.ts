@@ -10,6 +10,8 @@ export const ANALYTICS_EVENTS = [
   "simulateur_start",
   "simulateur_result",
   "simulateur_cta",
+  "simulateur_lead",
+  "partenaire_submit",
   "click_phone",
   "click_email",
   "cta_devis",
