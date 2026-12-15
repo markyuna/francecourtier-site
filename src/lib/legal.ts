@@ -25,7 +25,7 @@ export const LEGAL = {
   phone: "06 28 90 61 30",
   phoneHref: "tel:+33628906130",
   email: "contact@francecourtier.fr",
-  lastUpdate: "6 décembre 2026",
+  lastUpdate: "15 décembre 2026",
 } as const;
 
 export type LegalValue = string | null;

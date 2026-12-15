@@ -5,6 +5,7 @@ import {useMemo, useOptimistic, useState, useTransition} from "react";
 import {CalendarDays, Loader2, Mail, Phone, Search} from "lucide-react";
 
 import {updateMessageStatus} from "@/app/admin/(protected)/messages/actions";
+import {formatLeadSource, formatUtm} from "@/lib/lead-source";
 import {CONTACT_STATUSES, type ContactMessage, type ContactStatus} from "@/types/contact";
 
 type DashboardMessagesProps = {
@@ -209,6 +210,18 @@ export default function DashboardMessages({messages, errorMessage}: DashboardMes
                       </div>
                     </div>
                   </div>
+
+                  {item.lead_source || formatUtm(item) ? (
+                    <p className="mt-3 text-sm text-neutral-500">
+                      <span className="font-medium text-neutral-700">Provenance :</span>{" "}
+                      {[
+                        formatLeadSource(item.lead_source),
+                        formatUtm(item) ? `UTM ${formatUtm(item)}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  ) : null}
 
                   <p className="mt-4 whitespace-pre-line break-words rounded-[24px] border border-neutral-200 bg-neutral-50 p-4 text-sm leading-7 text-neutral-700">
                     {item.message}

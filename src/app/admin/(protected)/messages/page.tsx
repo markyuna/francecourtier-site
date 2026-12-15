@@ -10,10 +10,16 @@ async function getMessages(): Promise<{
   errorMessage: string | null;
 }> {
   try {
-    const {data, error} = await getSupabaseAdmin()
-      .from("contact_messages")
-      .select("id, created_at, name, email, phone, message, status")
-      .order("created_at", {ascending: false});
+    const base = "id, created_at, name, email, phone, message, status";
+    const select = (columns: string) =>
+      getSupabaseAdmin()
+        .from("contact_messages")
+        .select(columns)
+        .order("created_at", {ascending: false});
+
+    let {data, error} = await select(`${base}, lead_source, utm_source, utm_medium, utm_campaign`);
+    // Colonnes de provenance absentes (migration 20261216000000 non appliquée).
+    if (error?.code === "42703") ({data, error} = await select(base));
 
     if (error) {
       // Table absente : la migration n’a pas encore été appliquée.
@@ -26,7 +32,16 @@ async function getMessages(): Promise<{
       };
     }
 
-    return {messages: (data ?? []) as ContactMessage[], errorMessage: null};
+    const rows = (data ?? []) as unknown as Partial<ContactMessage>[];
+    const messages = rows.map((row) => ({
+      ...row,
+      lead_source: row.lead_source ?? null,
+      utm_source: row.utm_source ?? null,
+      utm_medium: row.utm_medium ?? null,
+      utm_campaign: row.utm_campaign ?? null,
+    })) as ContactMessage[];
+
+    return {messages, errorMessage: null};
   } catch (error) {
     return {
       messages: [],

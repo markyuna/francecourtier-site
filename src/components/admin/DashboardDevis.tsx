@@ -16,14 +16,16 @@ import {
   Loader2,
   Mail,
   Phone,
+  PhoneCall,
   Download,
   Search,
   User2,
 } from "lucide-react";
 
-import {updateDevisStatus} from "@/app/admin/(protected)/devis/actions";
+import {setDevisFollowUp, updateDevisStatus} from "@/app/admin/(protected)/devis/actions";
 import {
   formatContactTime,
+  formatDevisStatus,
   formatCurrency,
   formatProfessionalStatus,
   formatProjectType,
@@ -35,6 +37,9 @@ import {
   type PriorityLevel,
 } from "@/lib/devis-priority";
 import {formatPercent} from "@/lib/simulateurs/finance";
+import {needsCall, parisToday} from "@/lib/follow-up";
+import {formatLeadSource} from "@/lib/lead-source";
+import {FollowUpChip, FollowUpPanel, LeadOrigin} from "@/components/admin/DevisFollowUp";
 import {
   DEVIS_STATUSES,
   type DevisRequest,
@@ -45,6 +50,8 @@ import {
 type DashboardDevisProps = {
   devis: DevisRequest[];
   errorMessage: string | null;
+  /** false tant que la migration de suivi (relances, notes, provenance) n’est pas appliquée. */
+  followUpAvailable?: boolean;
 };
 
 function cn(...classes: Array<string | false | null | undefined>) {
@@ -95,23 +102,6 @@ function getStatusStyles(status: string) {
       return "bg-neutral-200 text-neutral-700 border-neutral-300";
     default:
       return "bg-blue-100 text-blue-700 border-blue-200";
-  }
-}
-
-function formatStatus(status: string) {
-  switch (status) {
-    case "in_review":
-      return "En cours";
-    case "completed":
-      return "Traité";
-    case "accepted":
-      return "Accepté";
-    case "cancelled":
-      return "Annulé";
-    case "archived":
-      return "Archivé";
-    default:
-      return "Nouveau";
   }
 }
 
@@ -416,34 +406,49 @@ function DownloadAllButton({
 export default function DashboardDevis({
   devis,
   errorMessage,
+  followUpAvailable = true,
 }: DashboardDevisProps) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"date" | "priority">("date");
+  const [view, setView] = useState<"all" | "to-call">("all");
+  const [followUpPendingId, setFollowUpPendingId] = useState<number | null>(null);
   const [openId, setOpenId] = useState<number | null>(devis[0]?.id ?? null);
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [statusError, setStatusError] = useState<{id: number; message: string} | null>(
     null,
   );
   const [, startTransition] = useTransition();
-  const [optimisticDevis, setOptimisticStatus] = useOptimistic(
+  const [optimisticDevis, setOptimisticDevis] = useOptimistic(
     devis,
-    (state, update: {id: number; status: DevisStatus}) =>
-      state.map((item) =>
-        item.id === update.id ? {...item, status: update.status} : item,
-      ),
+    (state, update: {id: number} & Partial<Pick<DevisRequest, "status" | "follow_up_on">>) =>
+      state.map((item) => (item.id === update.id ? {...item, ...update} : item)),
   );
+  const today = parisToday();
 
   function handleStatusChange(id: number, status: DevisStatus) {
     setStatusError(null);
     setPendingId(id);
     startTransition(async () => {
-      setOptimisticStatus({id, status});
+      setOptimisticDevis({id, status});
       const result = await updateDevisStatus(id, status);
       if (!result.ok) {
         setStatusError({id, message: result.error});
       }
       setPendingId(null);
+    });
+  }
+
+  function handleFollowUpChange(id: number, date: string | null) {
+    setStatusError(null);
+    setFollowUpPendingId(id);
+    startTransition(async () => {
+      setOptimisticDevis({id, follow_up_on: date});
+      const result = await setDevisFollowUp(id, date);
+      if (!result.ok) {
+        setStatusError({id, message: result.error});
+      }
+      setFollowUpPendingId(null);
     });
   }
 
@@ -464,6 +469,7 @@ export default function DashboardDevis({
     const filtered = optimisticDevis.filter((item) => {
       const matchesStatus =
         statusFilter === "all" ? true : item.status === statusFilter;
+      const matchesView = view === "all" ? true : needsCall(item, today);
 
       const haystack = [
         item.full_name,
@@ -472,6 +478,9 @@ export default function DashboardDevis({
         item.project_type,
         item.professional_status,
         item.message,
+        formatLeadSource(item.lead_source),
+        item.utm_source,
+        item.utm_campaign,
       ]
         .filter(Boolean)
         .join(" ")
@@ -479,7 +488,7 @@ export default function DashboardDevis({
 
       const matchesQuery = normalizedQuery ? haystack.includes(normalizedQuery) : true;
 
-      return matchesStatus && matchesQuery;
+      return matchesStatus && matchesView && matchesQuery;
     });
 
     if (sortBy === "priority") {
@@ -496,7 +505,7 @@ export default function DashboardDevis({
     }
 
     return filtered;
-  }, [optimisticDevis, query, statusFilter, sortBy, priorities]);
+  }, [optimisticDevis, query, statusFilter, view, today, sortBy, priorities]);
 
   const stats = useMemo(() => {
     return {
@@ -506,12 +515,12 @@ export default function DashboardDevis({
       hotNew: optimisticDevis.filter(
         (item) => item.status === "new" && priorities.get(item.id)?.level === "haute",
       ).length,
-      files: optimisticDevis.reduce(
-        (sum, item) => sum + item.devis_request_files.length,
-        0,
-      ),
+      toCall: optimisticDevis.filter((item) => needsCall(item, today)).length,
+      overdue: optimisticDevis.filter(
+        (item) => needsCall(item, today) && item.follow_up_on !== null && item.follow_up_on < today,
+      ).length,
     };
-  }, [optimisticDevis, priorities]);
+  }, [optimisticDevis, priorities, today]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 md:px-8 md:py-10">
@@ -542,13 +551,54 @@ export default function DashboardDevis({
             </p>
           </div>
 
-          <div className="rounded-[28px] border border-neutral-200 bg-white p-4 shadow-sm sm:p-6">
-            <p className="text-sm text-neutral-500">Documents reçus</p>
-            <p className="mt-2 text-2xl font-semibold text-neutral-950 sm:text-3xl">{stats.files}</p>
-          </div>
+          <button
+            type="button"
+            onClick={() => setView(view === "to-call" ? "all" : "to-call")}
+            aria-pressed={view === "to-call"}
+            className={cn(
+              "rounded-[28px] border p-4 text-left shadow-sm transition sm:p-6",
+              view === "to-call"
+                ? "border-orange-300 bg-orange-50"
+                : "border-neutral-200 bg-white hover:border-orange-200",
+            )}
+          >
+            <p className="flex items-center gap-1.5 text-sm text-neutral-500">
+              <PhoneCall className="h-4 w-4 text-orange-500" aria-hidden />À rappeler
+            </p>
+            <p className="mt-2 text-2xl font-semibold text-neutral-950 sm:text-3xl">{stats.toCall}</p>
+            {stats.overdue > 0 ? (
+              <p className="mt-1 text-xs font-medium text-red-600">
+                dont {stats.overdue} relance{stats.overdue > 1 ? "s" : ""} en retard
+              </p>
+            ) : null}
+          </button>
         </section>
 
         <section className="rounded-[32px] border border-neutral-200 bg-white p-4 shadow-sm md:p-6">
+          <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Vue">
+            {(
+              [
+                {key: "all", label: "Toutes les demandes"},
+                {key: "to-call", label: `À rappeler (${stats.toCall})`},
+              ] as const
+            ).map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                role="tab"
+                aria-selected={view === option.key}
+                onClick={() => setView(option.key)}
+                className={cn(
+                  "rounded-full border px-4 py-2 text-xs font-semibold transition",
+                  view === option.key
+                    ? "border-neutral-900 bg-neutral-900 text-white"
+                    : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:text-neutral-900",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_220px]">
             <div className="relative sm:col-span-2 lg:col-span-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
@@ -628,10 +678,12 @@ export default function DashboardDevis({
                               getStatusStyles(item.status),
                             )}
                           >
-                            {formatStatus(item.status)}
+                            {formatDevisStatus(item.status)}
                           </span>
 
                           <PriorityBadge priority={priority} />
+
+                          {item.follow_up_on ? <FollowUpChip date={item.follow_up_on} /> : null}
 
                           <span className="text-xs uppercase tracking-[0.18em] text-neutral-400">
                             #{item.id}
@@ -720,7 +772,7 @@ export default function DashboardDevis({
                                     pendingId === item.id && !isActive && "opacity-50",
                                   )}
                                 >
-                                  {formatStatus(status)}
+                                  {formatDevisStatus(status)}
                                 </button>
                               );
                             })}
@@ -730,6 +782,15 @@ export default function DashboardDevis({
                         {statusError?.id === item.id ? (
                           <p className="mt-3 text-sm text-red-600">{statusError.message}</p>
                         ) : null}
+                      </div>
+
+                      <div className="mb-6">
+                        <FollowUpPanel
+                          item={item}
+                          available={followUpAvailable}
+                          pending={followUpPendingId === item.id}
+                          onSetFollowUp={(date) => handleFollowUpChange(item.id, date)}
+                        />
                       </div>
 
                       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
@@ -798,6 +859,14 @@ export default function DashboardDevis({
                                 </span>{" "}
                                 {formatContactTime(item.preferred_contact_time)}
                               </p>
+                              {followUpAvailable ? (
+                                <p>
+                                  <span className="font-medium text-neutral-900">
+                                    Provenance :
+                                  </span>{" "}
+                                  <LeadOrigin item={item} />
+                                </p>
+                              ) : null}
                             </div>
                           </div>
 

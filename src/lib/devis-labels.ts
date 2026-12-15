@@ -54,3 +54,20 @@ export function formatCurrency(value: number | null) {
     maximumFractionDigits: 0,
   }).format(value);
 }
+
+export function formatDevisStatus(status: string) {
+  switch (status) {
+    case "in_review":
+      return "En cours";
+    case "completed":
+      return "Traité";
+    case "accepted":
+      return "Accepté";
+    case "cancelled":
+      return "Annulé";
+    case "archived":
+      return "Archivé";
+    default:
+      return "Nouveau";
+  }
+}
