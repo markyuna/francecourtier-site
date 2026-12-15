@@ -9,6 +9,7 @@ import {
   formatProfessionalStatus,
   formatProjectType,
 } from "@/lib/devis-labels";
+import {formatLeadSource, formatUtm} from "@/lib/lead-source";
 import {PRIORITY_LABELS, type DevisPriority} from "@/lib/devis-priority";
 import {
   SITE_URL,
@@ -40,6 +41,11 @@ export type DevisEmailData = {
   preferred_contact_time: string | null;
   message: string | null;
   filesCount: number;
+  lead_source?: string | null;
+  from_simulator?: boolean;
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
 };
 
 const PRIORITY_COLORS: Record<DevisPriority["level"], string> = {
@@ -55,6 +61,21 @@ const CONTACT_MOMENTS: Record<string, string> = {
   "apres-midi": "l’après-midi",
   soir: "en soirée",
 };
+
+function formatOrigin(devis: DevisEmailData) {
+  const utm = formatUtm({
+    utm_source: devis.utm_source ?? null,
+    utm_medium: devis.utm_medium ?? null,
+    utm_campaign: devis.utm_campaign ?? null,
+  });
+  return [
+    formatLeadSource(devis.lead_source ?? null),
+    devis.from_simulator ? "via le simulateur" : null,
+    utm ? `UTM ${utm}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 function plural(n: number, word: string) {
   return `${n} ${word}${n > 1 ? "s" : ""}`;
@@ -80,7 +101,8 @@ function ownerHtml(devis: DevisEmailData, priority: DevisPriority) {
       "Contact",
       row("Téléphone", `<a href="tel:${escapeHtml(tel)}" style="color:#ea580c;">${escapeHtml(devis.phone)}</a>`) +
         row("E-mail", `<a href="mailto:${escapeHtml(devis.email)}" style="color:#ea580c;">${escapeHtml(devis.email)}</a>`) +
-        row("Créneau préféré", escapeHtml(formatContactTime(devis.preferred_contact_time))),
+        row("Créneau préféré", escapeHtml(formatContactTime(devis.preferred_contact_time))) +
+        row("Provenance", escapeHtml(formatOrigin(devis))),
     )}
 
     ${section(

@@ -45,6 +45,13 @@ export default function PolitiqueConfidentialitePage() {
           informations que vous saisissez dans le message.
         </p>
         <p>
+          <strong className="font-medium text-neutral-950">Provenance de votre demande.</strong>{" "}
+          Si vous répondez à la question facultative « Comment nous avez-vous connus ? », votre
+          réponse, ainsi que les paramètres de campagne éventuellement présents dans l’adresse de
+          la page (utm_source, utm_medium, utm_campaign) au moment de l’envoi d’un formulaire.
+          Ces informations ne sont pas rapprochées des statistiques de fréquentation.
+        </p>
+        <p>
           <strong className="font-medium text-neutral-950">Statistiques de fréquentation.</strong>{" "}
           Pages vues, durée de visite, clics sur les boutons d’appel et de devis, performances
           techniques, type d’appareil et zone géographique approximative.
@@ -59,6 +66,10 @@ export default function PolitiqueConfidentialitePage() {
           </li>
           <li>
             Répondre à vos messages : intérêt légitime à répondre aux sollicitations reçues.
+          </li>
+          <li>
+            Savoir quels moyens de communication nous amènent des clients (provenance des
+            demandes) : intérêt légitime.
           </li>
           <li>
             Mesurer l’audience et améliorer le site : intérêt légitime, avec un outil interne qui

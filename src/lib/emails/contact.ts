@@ -2,6 +2,7 @@
 // E-mails envoyés à la réception d’un message de contact (POST /api/contact).
 
 import {LEGAL} from "@/lib/legal";
+import {formatLeadSource} from "@/lib/lead-source";
 import {
   SITE_URL,
   adminNotificationEmail,
@@ -23,6 +24,7 @@ export type ContactEmailData = {
   email: string;
   phone: string;
   message: string;
+  lead_source?: string | null;
 };
 
 function ownerHtml(contact: ContactEmailData) {
@@ -38,7 +40,8 @@ function ownerHtml(contact: ContactEmailData) {
           contact.phone
             ? `<a href="tel:${escapeHtml(tel)}" style="color:#ea580c;">${escapeHtml(contact.phone)}</a>`
             : "Non renseigné",
-        ),
+        ) +
+        row("Provenance", escapeHtml(formatLeadSource(contact.lead_source ?? null))),
     )}
     <h3 style="margin:24px 0 8px;font-size:15px;">Projet</h3>
     <div style="padding:14px;border-radius:12px;background:#f7f7f7;font-size:14px;">${multiline(contact.message)}</div>

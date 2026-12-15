@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {getRealtime} from "@/app/admin/(protected)/analytics/actions";
 import {ANALYTICS_OPTOUT_KEY} from "@/lib/analytics/shared";
+import {formatLeadSource, type LeadSourceSummary} from "@/lib/lead-source";
 import {Card, EmptyState, RankedBars, SegmentedBar, Meter, VIZ} from "./charts";
 import TrafficChart from "./TrafficChart";
 import Funnel from "./Funnel";
@@ -425,6 +426,65 @@ function CampaignsTable({rows}: {rows: AnalyticsReport["campaigns"]}) {
   );
 }
 
+function LeadSourcesTable({summary}: {summary: LeadSourceSummary | null}) {
+  if (!summary) {
+    return (
+      <EmptyState>
+        Appliquez la migration <code className="rounded bg-neutral-100 px-1">20261216000000_lead_source_follow_up.sql</code>{" "}
+        dans Supabase pour suivre la provenance des demandes.
+      </EmptyState>
+    );
+  }
+  if (summary.totalDevis + summary.totalMessages === 0) {
+    return <EmptyState>Aucune demande ni message sur la période.</EmptyState>;
+  }
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[560px] text-sm">
+        <thead>
+          <tr>
+            <th className={th}>Provenance</th>
+            <th className={thNum}>Demandes d’étude</th>
+            <th className={thNum}>Messages</th>
+            <th className={thNum}>Acceptées</th>
+            <th className={thNum}>Taux d’acceptation</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-neutral-100">
+          {summary.rows.map((r) => (
+            <tr key={r.source ?? "none"}>
+              <td className={`${td} font-medium ${r.source ? "text-neutral-900" : "text-neutral-400"}`}>
+                {formatLeadSource(r.source)}
+              </td>
+              <td className={tdNum}>{formatInt(r.devis)}</td>
+              <td className={tdNum}>{formatInt(r.messages)}</td>
+              <td className={tdNum}>{formatInt(r.accepted)}</td>
+              <td className={tdNum}>{r.devis ? formatPercent((r.accepted / r.devis) * 100) : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr className="border-t border-neutral-200 font-semibold text-neutral-900">
+            <td className={td}>Total</td>
+            <td className={tdNum}>{formatInt(summary.totalDevis)}</td>
+            <td className={tdNum}>{formatInt(summary.totalMessages)}</td>
+            <td className={tdNum}>{formatInt(summary.totalAccepted)}</td>
+            <td className={tdNum}>
+              {summary.totalDevis ? formatPercent((summary.totalAccepted / summary.totalDevis) * 100) : "—"}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+      {summary.fromSimulator > 0 ? (
+        <p className="mt-3 text-xs text-neutral-500">
+          Dont {formatInt(summary.fromSimulator)} demande{summary.fromSimulator > 1 ? "s" : ""} envoyée
+          {summary.fromSimulator > 1 ? "s" : ""} depuis le simulateur.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 // ───────────────────────────── Export & opt-out ─────────────────────────────
 
 function csvCell(v: unknown): string {
@@ -515,7 +575,15 @@ function OptOutToggle() {
 
 const DEVICE_ORDER = ["desktop", "mobile", "tablet"] as const;
 
-export default function AnalyticsDashboard({report, range}: {report: AnalyticsReport; range: RangeKey}) {
+export default function AnalyticsDashboard({
+  report,
+  range,
+  leadSources = null,
+}: {
+  report: AnalyticsReport;
+  range: RangeKey;
+  leadSources?: LeadSourceSummary | null;
+}) {
   const realtime = useRealtime(report.realtime);
   const insights = buildInsights(report);
   const {kpis} = report;
@@ -624,6 +692,15 @@ export default function AnalyticsDashboard({report, range}: {report: AnalyticsRe
                 )}`,
               }))}
             />
+          </Card>
+        </div>
+
+        <div className="mt-4">
+          <Card
+            title="Clients par provenance"
+            subtitle="Réponses à « Comment nous avez-vous connus ? » dans les formulaires de la période"
+          >
+            <LeadSourcesTable summary={leadSources} />
           </Card>
         </div>
 

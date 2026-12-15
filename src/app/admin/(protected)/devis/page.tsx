@@ -1,7 +1,7 @@
 // src/app/admin/(protected)/devis/page.tsx
 import {getSupabaseAdmin} from "@/lib/supabase";
 import DashboardDevis from "@/components/admin/DashboardDevis";
-import type {DevisRequest, DevisRequestFile} from "@/types/devis";
+import type {DevisNote, DevisRequest, DevisRequestFile} from "@/types/devis";
 
 export const dynamic = "force-dynamic";
 
@@ -35,8 +35,63 @@ type RawDevisRow = {
   message: string | null;
   accept_privacy: boolean;
   status: string;
+  lead_source?: string | null;
+  from_simulator?: boolean | null;
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
+  follow_up_on?: string | null;
   devis_request_files: RawDevisFileRow[] | null;
+  devis_notes?: DevisNote[] | null;
 };
+
+const BASE_COLUMNS = `
+  id,
+  created_at,
+  project_type,
+  budget,
+  down_payment,
+  property_found,
+  professional_status,
+  monthly_income,
+  monthly_charges,
+  borrowers_count,
+  full_name,
+  email,
+  phone,
+  preferred_contact_time,
+  message,
+  accept_privacy,
+  status,
+  devis_request_files (
+    id,
+    created_at,
+    devis_request_id,
+    category,
+    file_name,
+    file_path,
+    file_url,
+    mime_type,
+    file_size
+  )
+`;
+
+/** Colonnes de suivi et de provenance (migration 20261216000000). */
+const FOLLOW_UP_COLUMNS = `
+  lead_source,
+  from_simulator,
+  utm_source,
+  utm_medium,
+  utm_campaign,
+  follow_up_on,
+  devis_notes (
+    id,
+    created_at,
+    devis_request_id,
+    kind,
+    body
+  )
+`;
 
 async function getSignedFileUrl(path: string) {
   const {data, error} = await getSupabaseAdmin().storage
@@ -50,52 +105,37 @@ async function getSignedFileUrl(path: string) {
   return data.signedUrl;
 }
 
+/** Demandes avec leur suivi ; sans lui si la migration 20261216000000 manque. */
+async function fetchRows(): Promise<{rows: RawDevisRow[]; followUpAvailable: boolean}> {
+  const full = await getSupabaseAdmin()
+    .from("devis_requests")
+    .select(`${BASE_COLUMNS}, ${FOLLOW_UP_COLUMNS}`)
+    .order("created_at", {ascending: false})
+    .order("created_at", {referencedTable: "devis_notes", ascending: false});
+
+  if (!full.error) {
+    return {rows: (full.data ?? []) as RawDevisRow[], followUpAvailable: true};
+  }
+
+  const base = await getSupabaseAdmin()
+    .from("devis_requests")
+    .select(BASE_COLUMNS)
+    .order("created_at", {ascending: false});
+
+  if (base.error) {
+    throw base.error;
+  }
+
+  return {rows: (base.data ?? []) as RawDevisRow[], followUpAvailable: false};
+}
+
 async function getDevis(): Promise<{
   devis: DevisRequest[];
   errorMessage: string | null;
+  followUpAvailable: boolean;
 }> {
   try {
-    const {data, error} = await getSupabaseAdmin()
-      .from("devis_requests")
-      .select(
-        `
-          id,
-          created_at,
-          project_type,
-          budget,
-          down_payment,
-          property_found,
-          professional_status,
-          monthly_income,
-          monthly_charges,
-          borrowers_count,
-          full_name,
-          email,
-          phone,
-          preferred_contact_time,
-          message,
-          accept_privacy,
-          status,
-          devis_request_files (
-            id,
-            created_at,
-            devis_request_id,
-            category,
-            file_name,
-            file_path,
-            file_url,
-            mime_type,
-            file_size
-          )
-        `,
-      )
-      .order("created_at", {ascending: false});
-
-    if (error) {
-      throw error;
-    }
-
-    const rows = (data ?? []) as RawDevisRow[];
+    const {rows, followUpAvailable} = await fetchRows();
 
     const devis: DevisRequest[] = await Promise.all(
       rows.map(async (item) => {
@@ -108,7 +148,14 @@ async function getDevis(): Promise<{
 
         return {
           ...item,
+          lead_source: item.lead_source ?? null,
+          from_simulator: item.from_simulator ?? false,
+          utm_source: item.utm_source ?? null,
+          utm_medium: item.utm_medium ?? null,
+          utm_campaign: item.utm_campaign ?? null,
+          follow_up_on: item.follow_up_on ?? null,
           devis_request_files: files,
+          devis_notes: item.devis_notes ?? [],
         };
       }),
     );
@@ -116,10 +163,12 @@ async function getDevis(): Promise<{
     return {
       devis,
       errorMessage: null,
+      followUpAvailable,
     };
   } catch (error) {
     return {
       devis: [],
+      followUpAvailable: true,
       errorMessage:
         error instanceof Error
           ? error.message
@@ -129,7 +178,13 @@ async function getDevis(): Promise<{
 }
 
 export default async function AdminDevisPage() {
-  const {devis, errorMessage} = await getDevis();
+  const {devis, errorMessage, followUpAvailable} = await getDevis();
 
-  return <DashboardDevis devis={devis} errorMessage={errorMessage} />;
+  return (
+    <DashboardDevis
+      devis={devis}
+      errorMessage={errorMessage}
+      followUpAvailable={followUpAvailable}
+    />
+  );
 }

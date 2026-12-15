@@ -5,12 +5,14 @@ import {AnimatePresence, motion} from "framer-motion";
 import {CheckCircle2, Loader2, AlertCircle, Send} from "lucide-react";
 import clsx from "clsx";
 import {track} from "@/lib/analytics/client";
+import {LEAD_SOURCES, readUtm} from "@/lib/lead-source";
 
 type FormState = {
   name: string;
   email: string;
   phone: string;
   message: string;
+  leadSource: string;
 };
 
 export default function ContactForm() {
@@ -23,10 +25,11 @@ export default function ContactForm() {
     email: "",
     phone: "",
     message: "",
+    leadSource: "",
   });
 
   function handleChange(
-    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) {
     const {name, value} = event.target;
 
@@ -49,7 +52,11 @@ export default function ContactForm() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        // UTM lus dans l’URL actuelle (rien n’est stocké sur l’appareil).
+        body: JSON.stringify({
+          ...formData,
+          ...readUtm(new URLSearchParams(window.location.search)),
+        }),
       });
 
       const result = (await response.json()) as {error?: string; success?: boolean};
@@ -67,6 +74,7 @@ export default function ContactForm() {
         email: "",
         phone: "",
         message: "",
+        leadSource: "",
       });
     } catch (error) {
       setErrorMessage(
@@ -142,6 +150,27 @@ export default function ContactForm() {
           placeholder="Décrivez votre besoin en quelques mots..."
           className="w-full resize-none rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 outline-none transition-all duration-300 placeholder:text-neutral-400 focus:border-amber-500 focus:ring-4 focus:ring-amber-400/20"
         />
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="leadSource" className="text-sm font-medium text-neutral-700">
+          Comment nous avez-vous connus ?{" "}
+          <span className="font-normal text-neutral-400">(facultatif)</span>
+        </label>
+        <select
+          id="leadSource"
+          name="leadSource"
+          value={formData.leadSource}
+          onChange={handleChange}
+          className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-800 outline-none transition-all duration-300 focus:border-amber-500 focus:ring-4 focus:ring-amber-400/20"
+        >
+          <option value="">Choisir une réponse</option>
+          {LEAD_SOURCES.map((source) => (
+            <option key={source.value} value={source.value}>
+              {source.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       <button

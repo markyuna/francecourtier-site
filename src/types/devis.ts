@@ -12,6 +12,16 @@ export type DevisRequestFile = {
   signed_url?: string | null;
 };
 
+export type DevisNoteKind = "note" | "status" | "follow_up";
+
+export type DevisNote = {
+  id: number;
+  created_at: string;
+  devis_request_id: number;
+  kind: DevisNoteKind;
+  body: string;
+};
+
 export type DevisRequest = {
   id: number;
   created_at: string;
@@ -30,7 +40,17 @@ export type DevisRequest = {
   message: string | null;
   accept_privacy: boolean;
   status: string;
+  /** Provenance (migration 20261216000000) : null / false tant qu’elle n’est pas appliquée. */
+  lead_source: string | null;
+  from_simulator: boolean;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  /** Date de prochaine relance (YYYY-MM-DD). */
+  follow_up_on: string | null;
   devis_request_files: DevisRequestFile[];
+  /** Journal de suivi, du plus récent au plus ancien. */
+  devis_notes: DevisNote[];
 };
 export const DEVIS_STATUSES = [
   "new",

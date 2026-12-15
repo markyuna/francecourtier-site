@@ -3,6 +3,7 @@ import {NextRequest, NextResponse} from "next/server";
 import {getSupabaseAdmin} from "@/lib/supabase";
 import {getDevisPriority} from "@/lib/devis-priority";
 import {sendDevisEmails} from "@/lib/emails/devis";
+import {isLeadSource, readUtm, type LeadSource, type UtmParams} from "@/lib/lead-source";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,9 @@ type DevisRequestInsert = {
   preferred_contact_time: string | null;
   message: string | null;
   accept_privacy: boolean;
-};
+  lead_source: LeadSource | null;
+  from_simulator: boolean;
+} & UtmParams;
 
 type DevisRequestFileInsert = {
   devis_request_id: number;
@@ -48,6 +51,15 @@ function toNullableNumber(value: string | null): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** Colonnes ajoutées par la migration 20261216000000 (provenance). */
+const PROVENANCE_KEYS = [
+  "lead_source",
+  "from_simulator",
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+] as const satisfies readonly (keyof DevisRequestInsert)[];
+
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
@@ -68,6 +80,12 @@ export async function POST(req: NextRequest) {
     const preferredContactTime = getStringValue(formData, "preferredContactTime");
     const message = getStringValue(formData, "message");
     const acceptPrivacy = getStringValue(formData, "acceptPrivacy") === "true";
+    const leadSource = getStringValue(formData, "leadSource");
+    const utm = readUtm({
+      utm_source: getStringValue(formData, "utm_source"),
+      utm_medium: getStringValue(formData, "utm_medium"),
+      utm_campaign: getStringValue(formData, "utm_campaign"),
+    });
 
     if (!fullName || !email || !phone) {
       return NextResponse.json(
@@ -91,13 +109,24 @@ export async function POST(req: NextRequest) {
       preferred_contact_time: preferredContactTime,
       message,
       accept_privacy: acceptPrivacy,
+      lead_source: isLeadSource(leadSource) ? leadSource : null,
+      from_simulator: getStringValue(formData, "from") === "simulateur",
+      ...utm,
     };
 
-    const {data: devis, error: devisError} = await getSupabaseAdmin()
-      .from("devis_requests")
-      .insert(requestPayload)
-      .select("id")
-      .single();
+    const insertDevis = (payload: Partial<DevisRequestInsert>) =>
+      getSupabaseAdmin().from("devis_requests").insert(payload).select("id").single();
+
+    let {data: devis, error: devisError} = await insertDevis(requestPayload);
+
+    // Migration 20261216000000 pas encore appliquée (colonne inconnue) :
+    // on enregistre la demande sans sa provenance plutôt que de la perdre.
+    if (devisError?.code === "PGRST204") {
+      console.error("devis_requests: provenance ignorée (migration manquante)");
+      const basePayload: Partial<DevisRequestInsert> = {...requestPayload};
+      for (const key of PROVENANCE_KEYS) delete basePayload[key];
+      ({data: devis, error: devisError} = await insertDevis(basePayload));
+    }
 
     if (devisError || !devis) {
       throw new Error(devisError?.message || "Erreur création devis");

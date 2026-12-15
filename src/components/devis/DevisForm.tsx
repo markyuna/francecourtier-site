@@ -3,6 +3,7 @@
 
 import {ChangeEvent, DragEvent, FormEvent, useEffect, useMemo, useRef, useState} from "react";
 import {track} from "@/lib/analytics/client";
+import {LEAD_SOURCES, readUtm, type LeadSource} from "@/lib/lead-source";
 import type {DevisInitialValues} from "@/lib/simulateurs/devis-link";
 import {AnimatePresence, motion} from "framer-motion";
 import {
@@ -64,6 +65,7 @@ type FormValues = {
   phone: string;
   preferredContactTime: PreferredContactTime;
   message: string;
+  leadSource: LeadSource | "";
   acceptPrivacy: boolean;
 };
 
@@ -141,6 +143,7 @@ const initialValues: FormValues = {
   phone: "",
   preferredContactTime: "",
   message: "",
+  leadSource: "",
   acceptPrivacy: false,
 };
 
@@ -393,6 +396,14 @@ export default function DevisForm({prefill}: {prefill?: DevisInitialValues} = {}
       Object.entries(values).forEach(([key, value]) => {
         formData.append(key, String(value));
       });
+
+      // Provenance : UTM et passage par le simulateur, lus dans l’URL actuelle
+      // (rien n’est stocké sur l’appareil).
+      const params = new URLSearchParams(window.location.search);
+      Object.entries(readUtm(params)).forEach(([key, value]) => {
+        if (value) formData.append(key, value);
+      });
+      if (params.get("from") === "simulateur") formData.append("from", "simulateur");
 
       files.forEach((item) => {
         formData.append("files", item.file);
@@ -812,6 +823,31 @@ export default function DevisForm({prefill}: {prefill?: DevisInitialValues} = {}
                           </button>
                         ))}
                       </div>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label
+                        htmlFor="devis-lead-source"
+                        className="mb-2 block text-sm font-medium text-white"
+                      >
+                        Comment nous avez-vous connus ?{" "}
+                        <span className="font-normal text-white/50">(facultatif)</span>
+                      </label>
+                      <select
+                        id="devis-lead-source"
+                        value={values.leadSource}
+                        onChange={(e) =>
+                          updateField("leadSource", e.target.value as FormValues["leadSource"])
+                        }
+                        className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none transition focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10 [&>option]:bg-neutral-900"
+                      >
+                        <option value="">Choisir une réponse</option>
+                        {LEAD_SOURCES.map((source) => (
+                          <option key={source.value} value={source.value}>
+                            {source.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     <div className="md:col-span-2">

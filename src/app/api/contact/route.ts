@@ -2,6 +2,7 @@
 import {NextResponse} from "next/server";
 import {getSupabaseAdmin} from "@/lib/supabase";
 import {sendContactEmails} from "@/lib/emails/contact";
+import {isLeadSource, readUtm, type LeadSource, type UtmParams} from "@/lib/lead-source";
 
 export const dynamic = "force-dynamic";
 
@@ -12,18 +13,27 @@ function field(value: unknown, max: number) {
 }
 
 /** Enregistre le message (table contact_messages) ; renvoie son id ou null. */
-async function storeMessage(input: {
-  name: string;
-  email: string;
-  phone: string;
-  message: string;
-}): Promise<number | null> {
+async function storeMessage(
+  input: {
+    name: string;
+    email: string;
+    phone: string;
+    message: string;
+    lead_source: LeadSource | null;
+  } & UtmParams,
+): Promise<number | null> {
   try {
-    const {data, error} = await getSupabaseAdmin()
-      .from("contact_messages")
-      .insert({...input, phone: input.phone || null})
-      .select("id")
-      .single();
+    const insert = (row: Record<string, unknown>) =>
+      getSupabaseAdmin().from("contact_messages").insert(row).select("id").single();
+
+    const row = {...input, phone: input.phone || null};
+    let {data, error} = await insert(row);
+
+    // Migration 20261216000000 pas encore appliquée : on garde le message sans provenance.
+    if (error?.code === "PGRST204") {
+      const {name, email, phone, message} = row;
+      ({data, error} = await insert({name, email, phone, message}));
+    }
     if (error || !data) {
       console.error("Contact insert error:", error);
       return null;
@@ -53,8 +63,23 @@ export async function POST(request: Request) {
 
     // Le message est enregistré pour le dashboard (/admin/messages) ET envoyé par
     // e-mail : il suffit que l’un des deux réussisse pour ne rien perdre.
-    const id = await storeMessage({name, email, phone, message});
-    const emailed = await sendContactEmails({id, name, email, phone, message});
+    const leadSource = isLeadSource(body?.leadSource) ? body.leadSource : null;
+    const id = await storeMessage({
+      name,
+      email,
+      phone,
+      message,
+      lead_source: leadSource,
+      ...readUtm(body ?? {}),
+    });
+    const emailed = await sendContactEmails({
+      id,
+      name,
+      email,
+      phone,
+      message,
+      lead_source: leadSource,
+    });
 
     if (id === null && !emailed) {
       return NextResponse.json(
