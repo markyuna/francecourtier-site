@@ -1,3 +1,4 @@
+import type {Metadata} from "next";
 import Image from "next/image";
 import Link from "next/link";
 import SimulatorBanner from "@/components/simulateur/SimulatorBanner";
@@ -14,6 +15,13 @@ import {
   CheckCircle2,
   LucideIcon,
 } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Rachat de crédit : regroupez vos prêts en une mensualité",
+  description:
+    "Regroupement de crédits immobiliers et à la consommation : une seule mensualité adaptée à votre budget, avec possibilité de trésorerie. Étude gratuite par France Courtier.",
+  alternates: {canonical: "/rachat-credit"},
+};
 
 const benefits = [
   {

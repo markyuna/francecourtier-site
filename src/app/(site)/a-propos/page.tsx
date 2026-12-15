@@ -1,6 +1,14 @@
+import type {Metadata} from "next";
 import AboutPageClient, {
   type AboutPageContent,
 } from "@/components/about/AboutPageClient";
+
+export const metadata: Metadata = {
+  title: "À propos",
+  description:
+    "France Courtier, courtier en prêts immobiliers, regroupement de crédits et assurance de prêt : notre approche, nos engagements et notre méthode.",
+  alternates: {canonical: "/a-propos"},
+};
 
 const content: AboutPageContent = {
   eyebrow: "À propos de France Courtier",

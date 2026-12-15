@@ -7,7 +7,7 @@ import WordReveal from "@/components/home/WordReveal";
 import PartnerForm from "@/components/partners/PartnerForm";
 
 export const metadata: Metadata = {
-  title: "Devenir partenaire | France Courtier",
+  title: "Devenir partenaire",
   description:
     "Agents immobiliers, notaires, promoteurs, conseillers en patrimoine : confiez le financement de vos clients à France Courtier, courtier en crédit immobilier à Lille.",
   alternates: {canonical: "/partenaires"},

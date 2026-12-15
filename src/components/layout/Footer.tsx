@@ -8,6 +8,8 @@ const services = [
   {href: "/pret-immobilier", label: "Prêt immobilier"},
   {href: "/rachat-credit", label: "Rachat de crédit"},
   {href: "/assurance-emprunteur", label: "Assurance emprunteur"},
+  {href: "/courtier-credit-immobilier-lille", label: "Courtier à Lille"},
+  {href: "/guides", label: "Guides pratiques"},
 ];
 
 const company = [

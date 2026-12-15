@@ -1,3 +1,4 @@
+import type {Metadata} from "next";
 import Image from "next/image";
 import Link from "next/link";
 import SimulatorBanner from "@/components/simulateur/SimulatorBanner";
@@ -15,6 +16,13 @@ import {
 import Container from "@/components/layout/Container";
 import WordReveal from "@/components/home/WordReveal";
 import {accents} from "@/lib/accents";
+
+export const metadata: Metadata = {
+  title: "Prêt immobilier : un courtier pour négocier votre financement",
+  description:
+    "Achat de résidence principale, investissement locatif, primo-accession : France Courtier étudie votre capacité d’emprunt et négocie votre prêt immobilier auprès des banques.",
+  alternates: {canonical: "/pret-immobilier"},
+};
 
 const advantages = [
   {

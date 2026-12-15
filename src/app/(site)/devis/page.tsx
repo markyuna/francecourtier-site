@@ -1,9 +1,17 @@
+import type {Metadata} from "next";
 import {CheckCircle2, Clock3, Lock} from "lucide-react";
 
 import Container from "@/components/layout/Container";
 import DevisForm from "@/components/devis/DevisForm";
 import WordReveal from "@/components/home/WordReveal";
 import {parseDevisParams} from "@/lib/simulateurs/devis-link";
+
+export const metadata: Metadata = {
+  title: "Demande d’étude gratuite",
+  description:
+    "Décrivez votre projet de financement en quelques minutes : un courtier France Courtier étudie votre dossier gratuitement et vous recontacte.",
+  alternates: {canonical: "/devis"},
+};
 
 const perks = [
   {icon: CheckCircle2, label: "Étude 100 % gratuite", color: "text-amber-600"},

@@ -4,9 +4,10 @@ import LegalPage, {LegalSection} from "@/components/layout/LegalPage";
 import {LEGAL} from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "Politique de confidentialité | France Courtier",
+  title: "Politique de confidentialité",
   description:
     "Comment France Courtier collecte, utilise et protège vos données personnelles lors d’une demande de devis ou d’un contact.",
+  alternates: {canonical: "/politique-de-confidentialite"},
 };
 
 const mailLink = (

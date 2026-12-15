@@ -8,7 +8,7 @@ import type {SimulatorKind} from "@/lib/simulateurs/types";
 import {canEmailClients} from "@/lib/email";
 
 export const metadata: Metadata = {
-  title: "Simulateur d’éligibilité | France Courtier",
+  title: "Simulateur d’éligibilité",
   description:
     "Prêt immobilier, rachat de crédit ou assurance emprunteur : vérifiez en 2 minutes si votre projet est éligible, avec une estimation de mensualité et d’économies.",
   alternates: {canonical: "/simulateur"},

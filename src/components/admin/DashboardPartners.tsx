@@ -7,9 +7,8 @@ import {Check, Copy, Link2, Mail, Phone} from "lucide-react";
 
 import {partnerCode, partnerLink} from "@/lib/partners";
 import type {PartnerStat} from "@/lib/partner-stats";
+import {SITE_URL} from "@/lib/site";
 import type {PartnerDetails} from "@/types/contact";
-
-const SITE_URL = "https://francecourtier.fr";
 
 export type PartnerApplication = {
   id: number;

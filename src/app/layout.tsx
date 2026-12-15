@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   },
   description:
     "France Courtier vous accompagne dans vos projets de prêt immobilier, rachat de crédits et assurance emprunteur.",
+  openGraph: {siteName: "France Courtier", locale: "fr_FR", type: "website"},
 };
 
 export default function RootLayout({

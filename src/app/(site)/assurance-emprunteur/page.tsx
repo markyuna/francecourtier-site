@@ -1,3 +1,4 @@
+import type {Metadata} from "next";
 import Image from "next/image";
 import {
   ArrowRight,
@@ -17,6 +18,13 @@ import SimulatorBanner from "@/components/simulateur/SimulatorBanner";
 import Container from "@/components/layout/Container";
 import WordReveal from "@/components/home/WordReveal";
 import {accents} from "@/lib/accents";
+
+export const metadata: Metadata = {
+  title: "Assurance emprunteur : réduisez le coût de votre prêt",
+  description:
+    "Délégation d’assurance et changement à tout moment avec la loi Lemoine : France Courtier compare les contrats aux garanties équivalentes pour réduire le coût de votre crédit.",
+  alternates: {canonical: "/assurance-emprunteur"},
+};
 
 const advantages = [
   {

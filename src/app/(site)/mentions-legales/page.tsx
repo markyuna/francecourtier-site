@@ -5,9 +5,10 @@ import LegalPage, {LegalField, LegalSection} from "@/components/layout/LegalPage
 import {LEGAL} from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "Mentions légales | France Courtier",
+  title: "Mentions légales",
   description:
     "Mentions légales de France Courtier : éditeur du site, immatriculation ORIAS, hébergeur et propriété intellectuelle.",
+  alternates: {canonical: "/mentions-legales"},
 };
 
 export default function MentionsLegalesPage() {
