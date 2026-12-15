@@ -9,6 +9,7 @@ import AssuranceSimulator from "@/components/simulateur/AssuranceSimulator";
 import PretImmobilierSimulator from "@/components/simulateur/PretImmobilierSimulator";
 import RachatCreditSimulator from "@/components/simulateur/RachatCreditSimulator";
 import type {SimulatorKind} from "@/lib/simulateurs/types";
+import {SimulationEmailContext} from "@/components/simulateur/SimulationLeadForm";
 import {cn} from "@/lib/utils";
 
 const TABS = [
@@ -17,7 +18,14 @@ const TABS = [
   {kind: "assurance", label: "Assurance emprunteur", eyebrow: "Protection", icon: ShieldCheck, accent: "from-sky-400 to-indigo-500"},
 ] as const satisfies ReadonlyArray<{kind: SimulatorKind; label: string; eyebrow: string; icon: unknown; accent: string}>;
 
-export default function SimulateurTabs({initial}: {initial: SimulatorKind}) {
+export default function SimulateurTabs({
+  initial,
+  emailEnabled = false,
+}: {
+  initial: SimulatorKind;
+  /** Le site peut envoyer la simulation par e-mail (expéditeur vérifié). */
+  emailEnabled?: boolean;
+}) {
   const [active, setActive] = useState<SimulatorKind>(initial);
 
   function select(kind: SimulatorKind) {
@@ -29,7 +37,7 @@ export default function SimulateurTabs({initial}: {initial: SimulatorKind}) {
   }
 
   return (
-    <div>
+    <SimulationEmailContext value={emailEnabled}>
       <div role="tablist" aria-label="Choisissez un simulateur" className="grid gap-3 sm:grid-cols-3">
         {TABS.map((tab) => {
           const Icon = tab.icon;
@@ -83,6 +91,6 @@ export default function SimulateurTabs({initial}: {initial: SimulatorKind}) {
           {tab.kind === "assurance" ? <AssuranceSimulator /> : null}
         </div>
       ))}
-    </div>
+    </SimulationEmailContext>
   );
 }

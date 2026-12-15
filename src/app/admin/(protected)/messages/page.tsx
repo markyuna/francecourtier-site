@@ -17,8 +17,11 @@ async function getMessages(): Promise<{
         .select(columns)
         .order("created_at", {ascending: false});
 
-    let {data, error} = await select(`${base}, lead_source, utm_source, utm_medium, utm_campaign`);
-    // Colonnes de provenance absentes (migration 20261216000000 non appliquée).
+    const provenance = "lead_source, utm_source, utm_medium, utm_campaign";
+    // Du plus complet au plus simple : une colonne inconnue (42703) signifie
+    // qu’une migration (20261217000000, puis 20261216000000) n’est pas appliquée.
+    let {data, error} = await select(`${base}, ${provenance}, kind, details`);
+    if (error?.code === "42703") ({data, error} = await select(`${base}, ${provenance}`));
     if (error?.code === "42703") ({data, error} = await select(base));
 
     if (error) {
@@ -39,6 +42,8 @@ async function getMessages(): Promise<{
       utm_source: row.utm_source ?? null,
       utm_medium: row.utm_medium ?? null,
       utm_campaign: row.utm_campaign ?? null,
+      kind: row.kind ?? "contact",
+      details: row.details ?? null,
     })) as ContactMessage[];
 
     return {messages, errorMessage: null};

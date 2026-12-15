@@ -9,6 +9,7 @@ import {track} from "@/lib/analytics/client";
 import {SIMULATEUR_CONFIG} from "@/lib/simulateurs/config";
 import {buildDevisHref} from "@/lib/simulateurs/devis-link";
 import type {SimulationResult, Tone, Verdict} from "@/lib/simulateurs/types";
+import SimulationLeadForm from "@/components/simulateur/SimulationLeadForm";
 import {cn} from "@/lib/utils";
 
 const VERDICT_STYLE: Record<Verdict, {badge: string; label: string; ring: string}> = {
@@ -90,6 +91,11 @@ export default function ResultPanel({result}: {result: SimulationResult}) {
           Recevoir mon étude gratuite
           <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
         </Link>
+      </div>
+
+      <div className="mt-6">
+        <p className="text-sm text-neutral-600">Pas le temps de remplir la demande d’étude maintenant ?</p>
+        <SimulationLeadForm result={result} />
       </div>
 
       <p className="mt-6 flex gap-2 rounded-2xl bg-neutral-50 p-4 text-xs leading-5 text-neutral-500">

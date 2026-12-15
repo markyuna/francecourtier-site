@@ -69,6 +69,8 @@ export const EVENT_LABELS: Record<string, string> = {
   simulateur_start: "Simulateur commencé",
   simulateur_result: "Résultat de simulation affiché",
   simulateur_cta: "Simulation → demande d’étude",
+  simulateur_lead: "Simulation envoyée / rappel demandé",
+  partenaire_submit: "Candidature partenaire envoyée",
   click_phone: "Clic sur le téléphone",
   click_email: "Clic sur l’email",
   cta_devis: "Clic « Demander un devis »",

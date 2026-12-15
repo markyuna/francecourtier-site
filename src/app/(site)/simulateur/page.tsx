@@ -5,6 +5,7 @@ import Container from "@/components/layout/Container";
 import WordReveal from "@/components/home/WordReveal";
 import SimulateurTabs from "@/components/simulateur/SimulateurTabs";
 import type {SimulatorKind} from "@/lib/simulateurs/types";
+import {canEmailClients} from "@/lib/email";
 
 export const metadata: Metadata = {
   title: "Simulateur d’éligibilité | France Courtier",
@@ -17,7 +18,7 @@ const KINDS: SimulatorKind[] = ["pret", "rachat", "assurance"];
 
 const perks = [
   {icon: Clock3, label: "Résultat en 2 minutes", color: "text-amber-600"},
-  {icon: Lock, label: "Aucune donnée enregistrée", color: "text-sky-600"},
+  {icon: Lock, label: "Rien n’est enregistré sans votre accord", color: "text-sky-600"},
   {icon: CheckCircle2, label: "Sans engagement", color: "text-emerald-600"},
 ];
 
@@ -68,7 +69,7 @@ export default async function SimulateurPage({
           </ul>
         </div>
 
-        <SimulateurTabs initial={initial} />
+        <SimulateurTabs initial={initial} emailEnabled={canEmailClients()} />
       </Container>
     </main>
   );
