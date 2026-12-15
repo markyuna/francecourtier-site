@@ -1,3 +1,4 @@
+import type {Metadata} from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -14,6 +15,13 @@ import ContactForm from "@/components/contact/ContactForm";
 import Container from "@/components/layout/Container";
 import Reveal from "@/components/home/Reveal";
 import WordReveal from "@/components/home/WordReveal";
+
+export const metadata: Metadata = {
+  title: "Contact",
+  description:
+    "Contactez France Courtier par téléphone, e-mail ou formulaire pour parler de votre projet de prêt immobilier, de rachat de crédits ou d’assurance emprunteur.",
+  alternates: {canonical: "/contact"},
+};
 
 const contactDetails = [
   {

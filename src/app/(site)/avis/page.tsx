@@ -9,9 +9,10 @@ import { accents } from "@/lib/accents";
 import { getGoogleReviews } from "@/lib/google-reviews";
 
 export const metadata: Metadata = {
-  title: "Avis clients | France Courtier",
+  title: "Avis clients",
   description:
     "Tous les avis Google publiés par les clients de France Courtier, courtier en prêt immobilier, rachat de crédit et assurance emprunteur.",
+  alternates: {canonical: "/avis"},
 };
 
 export const revalidate = 3600;

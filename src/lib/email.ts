@@ -11,8 +11,9 @@
 
 import {Resend} from "resend";
 import {LEGAL} from "@/lib/legal";
+import {SITE_URL} from "@/lib/site";
 
-export const SITE_URL = "https://francecourtier.fr";
+export {SITE_URL};
 
 const TEST_SENDER = "France Courtier <onboarding@resend.dev>";
 
