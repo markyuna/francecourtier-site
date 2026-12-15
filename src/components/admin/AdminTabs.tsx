@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {BarChart3, FileText, type LucideIcon} from "lucide-react";
+import {BarChart3, FileText, MessageSquare, type LucideIcon} from "lucide-react";
 
 type Tab = {href: string; label: string; description: string; icon: LucideIcon};
 
@@ -15,6 +15,12 @@ const TABS: Tab[] = [
     icon: FileText,
   },
   {
+    href: "/admin/messages",
+    label: "Messages",
+    description: "Messages reçus via la page Contact",
+    icon: MessageSquare,
+  },
+  {
     href: "/admin/analytics",
     label: "Analyse du trafic",
     description: "Visiteurs, sources, conversions et performance",
@@ -23,7 +29,13 @@ const TABS: Tab[] = [
 ];
 
 /** Section tabs of the admin; the shell above them never reloads. */
-export default function AdminTabs({newDevis}: {newDevis: number | null}) {
+export default function AdminTabs({
+  newDevis,
+  newMessages,
+}: {
+  newDevis: number | null;
+  newMessages: number | null;
+}) {
   const pathname = usePathname();
 
   return (
@@ -31,13 +43,15 @@ export default function AdminTabs({newDevis}: {newDevis: number | null}) {
       {TABS.map((tab) => {
         const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
         const Icon = tab.icon;
-        const badge = tab.href === "/admin/devis" && newDevis ? newDevis : null;
+        const count =
+          tab.href === "/admin/devis" ? newDevis : tab.href === "/admin/messages" ? newMessages : null;
+        const badge = count ? count : null;
         return (
           <Link
             key={tab.href}
             href={tab.href}
             aria-current={active ? "page" : undefined}
-            className={`group flex min-w-0 flex-1 items-center gap-3 rounded-t-3xl border border-b-0 px-4 py-3 transition sm:flex-none sm:px-5 sm:py-4 md:min-w-[300px] ${
+            className={`group flex min-w-0 flex-1 items-center gap-3 rounded-t-3xl border border-b-0 px-4 py-3 transition sm:flex-none sm:px-5 sm:py-4 lg:min-w-[280px] ${
               active
                 ? "border-white/10 bg-[#fffaf5] text-neutral-950"
                 : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
@@ -56,10 +70,10 @@ export default function AdminTabs({newDevis}: {newDevis: number | null}) {
                 {badge ? (
                   <span
                     className="rounded-full bg-orange-500 px-2 py-0.5 text-[11px] font-semibold leading-none text-white"
-                    title={`${badge} nouvelle${badge > 1 ? "s" : ""} demande${badge > 1 ? "s" : ""}`}
+                    title={`${badge} nouveau${badge > 1 ? "x" : ""}`}
                   >
                     {badge}
-                    <span className="sr-only"> nouvelle{badge > 1 ? "s" : ""}</span>
+                    <span className="sr-only"> nouveau{badge > 1 ? "x" : ""}</span>
                   </span>
                 ) : null}
               </span>

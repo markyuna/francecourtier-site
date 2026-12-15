@@ -11,11 +11,11 @@ export const metadata: Metadata = {
   robots: {index: false, follow: false},
 };
 
-/** Number of devis still "new", for the tab badge (null if unavailable). */
-async function countNewDevis(): Promise<number | null> {
+/** Number of rows still "new" in a table, for the tab badges (null if unavailable). */
+async function countNew(table: "devis_requests" | "contact_messages"): Promise<number | null> {
   try {
     const {count, error} = await getSupabaseAdmin()
-      .from("devis_requests")
+      .from(table)
       .select("id", {count: "exact", head: true})
       .eq("status", "new");
     return error ? null : (count ?? 0);
@@ -25,7 +25,10 @@ async function countNewDevis(): Promise<number | null> {
 }
 
 export default async function AdminLayout({children}: {children: ReactNode}) {
-  const newDevis = await countNewDevis();
+  const [newDevis, newMessages] = await Promise.all([
+    countNew("devis_requests"),
+    countNew("contact_messages"),
+  ]);
 
   return (
     <div className="min-h-screen bg-[linear-gradient(to_bottom,#fffaf5,#fff7f1_40%,#ffffff)]">
@@ -47,7 +50,7 @@ export default async function AdminLayout({children}: {children: ReactNode}) {
             Gérez vos demandes, suivez vos clients et pilotez votre activité depuis une interface simple et élégante.
           </p>
 
-          <AdminTabs newDevis={newDevis} />
+          <AdminTabs newDevis={newDevis} newMessages={newMessages} />
         </div>
       </header>
 
