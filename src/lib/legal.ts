@@ -11,8 +11,8 @@ export const LEGAL = {
   companyName: "FRANCE COURTIER" as string | null,
   legalForm: null as string | null,
   shareCapital: null as string | null,
-  siren: "453 443 610" as string | null,
-  siret: null as string | null, // 14 chiffres (SIREN + NIC de l’établissement)
+  siren: "953 943 610" as string | null,
+  siret: "953 943 610 00014" as string | null,
   rcs: null as string | null, // ex. « RCS Lille Métropole 123 456 789 »
   vatNumber: null as string | null,
   address: null as string | null,
