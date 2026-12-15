@@ -27,9 +27,10 @@ export default function PolitiqueConfidentialitePage() {
     >
       <LegalSection title="Responsable du traitement">
         <p>
-          Le responsable du traitement est {LEGAL.companyName ?? LEGAL.brand}, exerçant sous le nom
-          commercial {LEGAL.brand}. Pour toute question relative à vos données, écrivez-nous à{" "}
-          {mailLink}.
+          Le responsable du traitement est la société {LEGAL.companyName ?? LEGAL.brand}
+          {LEGAL.manager ? `, représentée par sa gérante, ${LEGAL.manager}` : ""}, exerçant sous le
+          nom commercial {LEGAL.brand}. Pour toute question relative à vos données, écrivez-nous
+          à {mailLink}.
         </p>
       </LegalSection>
 
@@ -117,9 +118,12 @@ export default function PolitiqueConfidentialitePage() {
 
       <LegalSection title="Vos droits">
         <p>
-          Vous disposez d’un droit d’accès, de rectification, d’effacement, de limitation,
+          Conformément au Règlement général sur la protection des données (RGPD) et à la loi
+          n° 78-17 du 6 janvier 1978 relative à l’informatique, aux fichiers et aux libertés, vous
+          disposez d’un droit d’accès, de rectification, d’effacement, de limitation,
           d’opposition et de portabilité de vos données, ainsi que du droit de retirer votre
-          consentement à tout moment. Pour les exercer, écrivez à {mailLink}. Vous pouvez également
+          consentement à tout moment. Pour les exercer, écrivez
+          {LEGAL.manager ? ` à l’attention de ${LEGAL.manager}` : ""} à {mailLink}. Vous pouvez également
           introduire une réclamation auprès de la CNIL (cnil.fr).
         </p>
       </LegalSection>
