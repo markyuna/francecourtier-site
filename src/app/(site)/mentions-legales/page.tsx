@@ -19,13 +19,14 @@ export default function MentionsLegalesPage() {
           <LegalField label="Raison sociale" value={LEGAL.companyName} />
           <LegalField label="Forme juridique" value={LEGAL.legalForm} />
           <LegalField label="Capital social" value={LEGAL.shareCapital} />
+          <LegalField label="SIREN" value={LEGAL.siren} />
           <LegalField label="SIRET" value={LEGAL.siret} />
           <LegalField label="Immatriculation RCS" value={LEGAL.rcs} />
           <LegalField label="TVA intracommunautaire" value={LEGAL.vatNumber} />
           <LegalField label="Adresse du siège" value={LEGAL.address} />
           <LegalField label="Téléphone" value={LEGAL.phone} />
           <LegalField label="E-mail" value={LEGAL.email} />
-          <LegalField label="Directeur de la publication" value={LEGAL.publicationDirector} />
+          <LegalField label="Directrice de la publication" value={LEGAL.publicationDirector} />
         </dl>
       </LegalSection>
 
@@ -73,11 +74,18 @@ export default function MentionsLegalesPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Propriété intellectuelle">
+      <LegalSection title="Accès au service">
         <p>
-          L’ensemble des contenus du site (textes, logo, images, mise en page) est la propriété de
-          France Courtier ou de ses partenaires. Toute reproduction ou représentation, totale ou
-          partielle, sans autorisation écrite préalable est interdite.
+          L’accès au site nécessite un ordinateur ou un smartphone connecté à internet par le
+          réseau d’un opérateur. Le site est destiné à être accessible 7j/7 et 24h/24, mais France
+          Courtier ne saurait être tenue responsable en cas d’indisponibilité.
+        </p>
+        <p>
+          France Courtier se réserve le droit, sans préavis ni indemnité, de fermer temporairement
+          l’accès au site, notamment pour effectuer une mise à jour, des modifications ou des
+          changements sur les méthodes opérationnelles et les serveurs, ainsi que d’apporter au
+          site toutes les modifications et améliorations qu’elle jugera nécessaires ou utiles à
+          son bon fonctionnement.
         </p>
       </LegalSection>
 
@@ -87,6 +95,42 @@ export default function MentionsLegalesPage() {
           pas une offre de prêt. Toute offre est soumise à l’étude de votre dossier et à
           l’acceptation de l’établissement prêteur. Un crédit vous engage et doit être remboursé.
           Vérifiez vos capacités de remboursement avant de vous engager.
+        </p>
+        <p>
+          Le site n’est tenu qu’à une obligation de moyens et ne garantit ni l’exhaustivité ni
+          l’exactitude des informations délivrées : il revient à l’utilisateur de procéder, le cas
+          échéant, à des vérifications complémentaires. France Courtier ne pourra être tenue
+          responsable des préjudices directs ou indirects pouvant résulter de l’utilisation du
+          site, en particulier de l’absence ou du retard de mise à jour des informations.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Engagements de l’utilisateur">
+        <p>
+          L’utilisateur s’engage à n’utiliser le site qu’à des fins personnelles et dans un but
+          conforme à l’ordre public, aux bonnes mœurs, aux droits des tiers et à la législation en
+          vigueur. Il s’engage à ne commettre aucun acte pouvant mettre en cause la sécurité
+          informatique du site, à ne pas en interférer ou interrompre le fonctionnement normal, et
+          à ne pas porter atteinte à la sécurité et à la confidentialité des données traitées.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Propriété intellectuelle">
+        <p>
+          Les marques, dessins, modèles, images, textes, photos, logos, chartes graphiques,
+          logiciels et bases de données du site, sans que cette liste soit exhaustive, sont la
+          propriété exclusive de France Courtier, sans préjudice des droits détenus par ses
+          partenaires. Toute reproduction ou représentation, totale ou partielle, sans
+          autorisation expresse de France Courtier est interdite et constituerait une contrefaçon
+          sanctionnée par les articles L. 335-2 et suivants du Code de la propriété
+          intellectuelle.
+        </p>
+        <p>
+          Conformément aux articles L. 342-1 et suivants du même code, l’utilisateur ne peut
+          extraire, par transfert permanent ou temporaire sur un autre support, ni réutiliser par
+          mise à disposition du public, la totalité ou une partie qualitativement ou
+          quantitativement substantielle du contenu des bases de données du site, par quelque
+          moyen et sous quelque forme que ce soit.
         </p>
       </LegalSection>
 
