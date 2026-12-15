@@ -71,7 +71,7 @@ There is no test runner configured in this project.
 
 ### Pending: legal data (TODO)
 
-`/mentions-legales` and `/politique-de-confidentialite` are live. Given by the owner (Dec. 2026) and filled in `src/lib/legal.ts`: raison sociale FRANCE COURTIER, SIREN 953 943 610, SIRET 953 943 610 00014, gérante and directrice de la publication Samia MARSAOUI, ORIAS 23005319. Still `null` (rendered "À compléter"): forme juridique, capital, RCS, TVA, adresse du siège, catégories ORIAS, assurance RCP, médiateur. The site is hosted on Vercel (the owner's old text named OVH, from the previous site). Never invent values — ask the owner, fill them in `src/lib/legal.ts`, and remind them while any is still `null`. The privacy policy sets no retention period (needs a legal review).
+`/mentions-legales` and `/politique-de-confidentialite` are live. Filled in `src/lib/legal.ts` from the owner's RNE attestation (Dec. 2026): France Courtier, SASU au capital de 200 €, SIREN 953 943 610, SIRET 953 943 610 00014, siège 2 square Pierre Billon 59120 Loos, présidente and directrice de la publication Samya MARSAOUI (spelling of the register; she signs “Samia”), ORIAS 23005319. Still `null` (rendered "À compléter"): RCS, TVA, catégories ORIAS, assurance RCP, médiateur. The site is hosted on Vercel (the owner's old text named OVH, from the previous site). Never invent values — ask the owner, fill them in `src/lib/legal.ts`, and remind them while any is still `null`. The privacy policy sets no retention period (needs a legal review).
 
 ### UI conventions
 

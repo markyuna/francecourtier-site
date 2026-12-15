@@ -28,9 +28,9 @@ export default function PolitiqueConfidentialitePage() {
       <LegalSection title="Responsable du traitement">
         <p>
           Le responsable du traitement est la société {LEGAL.companyName ?? LEGAL.brand}
-          {LEGAL.manager ? `, représentée par sa gérante, ${LEGAL.manager}` : ""}, exerçant sous le
-          nom commercial {LEGAL.brand}. Pour toute question relative à vos données, écrivez-nous
-          à {mailLink}.
+          {LEGAL.manager ? `, représentée par sa présidente, ${LEGAL.manager}` : ""}
+          {LEGAL.address ? `, dont le siège est situé ${LEGAL.address}` : ""}. Pour toute question
+          relative à vos données, écrivez-nous à {mailLink}.
         </p>
       </LegalSection>
 
