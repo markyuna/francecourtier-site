@@ -1,6 +1,8 @@
 // src/app/api/devis/route.ts
 import {NextRequest, NextResponse} from "next/server";
 import {getSupabaseAdmin} from "@/lib/supabase";
+import {getDevisPriority} from "@/lib/devis-priority";
+import {sendDevisEmails} from "@/lib/emails/devis";
 
 export const dynamic = "force-dynamic";
 
@@ -168,6 +170,11 @@ export async function POST(req: NextRequest) {
         console.error("Files insert error:", filesError);
       }
     }
+
+    // Alerte au courtier (+ accusé de réception au client) : la demande est
+    // déjà enregistrée, un échec d’envoi est journalisé sans faire échouer la requête.
+    const emailData = {...requestPayload, id: devisId, filesCount: fileInserts.length};
+    await sendDevisEmails(emailData, getDevisPriority(emailData));
 
     return NextResponse.json({success: true});
   } catch (error) {

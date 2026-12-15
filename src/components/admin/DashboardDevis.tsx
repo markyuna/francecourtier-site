@@ -10,7 +10,9 @@ import {
   CircleDollarSign,
   FileSpreadsheet,
   FileText,
+  Flame,
   FolderOpen,
+  Gauge,
   Loader2,
   Mail,
   Phone,
@@ -20,6 +22,19 @@ import {
 } from "lucide-react";
 
 import {updateDevisStatus} from "@/app/admin/(protected)/devis/actions";
+import {
+  formatContactTime,
+  formatCurrency,
+  formatProfessionalStatus,
+  formatProjectType,
+} from "@/lib/devis-labels";
+import {
+  PRIORITY_LABELS,
+  getDevisPriority,
+  type DevisPriority,
+  type PriorityLevel,
+} from "@/lib/devis-priority";
+import {formatPercent} from "@/lib/simulateurs/finance";
 import {
   DEVIS_STATUSES,
   type DevisRequest,
@@ -36,51 +51,11 @@ function cn(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
 
-function formatCurrency(value: number | null) {
-  if (value === null) return "—";
-
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-FR", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
-}
-
-function formatProjectType(value: string | null) {
-  switch (value) {
-    case "achat-residence-principale":
-      return "Achat résidence principale";
-    case "investissement-locatif":
-      return "Investissement locatif";
-    case "rachat-credit":
-      return "Rachat de crédit";
-    case "assurance-emprunteur":
-      return "Assurance emprunteur";
-    default:
-      return "Non renseigné";
-  }
-}
-
-function formatProfessionalStatus(value: string | null) {
-  switch (value) {
-    case "salarie":
-      return "Salarié";
-    case "independant":
-      return "Indépendant";
-    case "fonctionnaire":
-      return "Fonctionnaire";
-    case "retraite":
-      return "Retraité";
-    default:
-      return "Non renseigné";
-  }
 }
 
 function formatCategory(value: string) {
@@ -138,6 +113,88 @@ function formatStatus(status: string) {
     default:
       return "Nouveau";
   }
+}
+
+const PRIORITY_RANK: Record<PriorityLevel, number> = {haute: 0, moyenne: 1, basse: 2};
+
+function getPriorityStyles(level: PriorityLevel) {
+  switch (level) {
+    case "haute":
+      return "bg-orange-500 text-white border-orange-500";
+    case "moyenne":
+      return "bg-orange-50 text-orange-700 border-orange-200";
+    default:
+      return "bg-neutral-100 text-neutral-600 border-neutral-200";
+  }
+}
+
+function PriorityBadge({priority}: {priority: DevisPriority}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold",
+        getPriorityStyles(priority.level),
+      )}
+      title={`Score ${priority.score}/100 (indicatif)`}
+    >
+      {priority.level === "haute" ? <Flame className="h-3.5 w-3.5" aria-hidden /> : null}
+      {PRIORITY_LABELS[priority.level]}
+    </span>
+  );
+}
+
+const SIGNAL_STYLES = {
+  plus: {mark: "+", className: "text-emerald-600"},
+  minus: {mark: "−", className: "text-red-600"},
+  info: {mark: "•", className: "text-neutral-400"},
+} as const;
+
+function PriorityDetails({priority}: {priority: DevisPriority}) {
+  return (
+    <div className="rounded-[24px] border border-neutral-200 bg-white p-4 md:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-neutral-900">
+          <Gauge className="h-4 w-4" />
+          <p className="text-sm font-medium">Priorité estimée</p>
+        </div>
+        <div className="flex items-center gap-3">
+          {priority.debtRatio !== null ? (
+            <span className="text-xs text-neutral-500">
+              Endettement : {formatPercent(priority.debtRatio)}
+            </span>
+          ) : null}
+          <PriorityBadge priority={priority} />
+        </div>
+      </div>
+
+      <div
+        className="mt-3 h-2 overflow-hidden rounded-full bg-neutral-100"
+        role="meter"
+        aria-label="Score de priorité"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={priority.score}
+      >
+        <div className="h-full rounded-full bg-orange-500" style={{width: `${priority.score}%`}} />
+      </div>
+
+      <ul className="mt-4 space-y-1.5 text-sm text-neutral-600">
+        {priority.signals.map((signal) => (
+          <li key={signal.text} className="flex gap-2">
+            <span className={cn("w-3 shrink-0 font-semibold", SIGNAL_STYLES[signal.tone].className)}>
+              {SIGNAL_STYLES[signal.tone].mark}
+            </span>
+            <span>{signal.text}</span>
+          </li>
+        ))}
+      </ul>
+
+      <p className="mt-4 text-xs text-neutral-400">
+        Calcul automatique à partir des informations déclarées (taux et seuils du
+        simulateur) : indicatif, à confirmer avec le client.
+      </p>
+    </div>
+  );
 }
 
 function saveBlob(blob: Blob, name: string) {
@@ -362,6 +419,7 @@ export default function DashboardDevis({
 }: DashboardDevisProps) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [sortBy, setSortBy] = useState<"date" | "priority">("date");
   const [openId, setOpenId] = useState<number | null>(devis[0]?.id ?? null);
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [statusError, setStatusError] = useState<{id: number; message: string} | null>(
@@ -389,10 +447,21 @@ export default function DashboardDevis({
     });
   }
 
+  const priorities = useMemo(
+    () =>
+      new Map(
+        devis.map((item) => [
+          item.id,
+          getDevisPriority({...item, filesCount: item.devis_request_files.length}),
+        ]),
+      ),
+    [devis],
+  );
+
   const filteredDevis = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
-    return optimisticDevis.filter((item) => {
+    const filtered = optimisticDevis.filter((item) => {
       const matchesStatus =
         statusFilter === "all" ? true : item.status === statusFilter;
 
@@ -412,19 +481,37 @@ export default function DashboardDevis({
 
       return matchesStatus && matchesQuery;
     });
-  }, [optimisticDevis, query, statusFilter]);
+
+    if (sortBy === "priority") {
+      // Plus prioritaires d’abord ; à priorité égale, score puis date (déjà triée).
+      return filtered
+        .map((item, index) => ({item, index, p: priorities.get(item.id)!}))
+        .sort(
+          (a, b) =>
+            PRIORITY_RANK[a.p.level] - PRIORITY_RANK[b.p.level] ||
+            b.p.score - a.p.score ||
+            a.index - b.index,
+        )
+        .map(({item}) => item);
+    }
+
+    return filtered;
+  }, [optimisticDevis, query, statusFilter, sortBy, priorities]);
 
   const stats = useMemo(() => {
     return {
       total: optimisticDevis.length,
       newCount: optimisticDevis.filter((item) => item.status === "new").length,
       inReview: optimisticDevis.filter((item) => item.status === "in_review").length,
+      hotNew: optimisticDevis.filter(
+        (item) => item.status === "new" && priorities.get(item.id)?.level === "haute",
+      ).length,
       files: optimisticDevis.reduce(
         (sum, item) => sum + item.devis_request_files.length,
         0,
       ),
     };
-  }, [optimisticDevis]);
+  }, [optimisticDevis, priorities]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 md:px-8 md:py-10">
@@ -440,6 +527,12 @@ export default function DashboardDevis({
             <p className="mt-2 text-2xl font-semibold text-neutral-950 sm:text-3xl">
               {stats.newCount}
             </p>
+            {stats.hotNew > 0 ? (
+              <p className="mt-1 flex items-center gap-1 text-xs font-medium text-orange-600">
+                <Flame className="h-3.5 w-3.5" aria-hidden />
+                dont {stats.hotNew} en priorité haute
+              </p>
+            ) : null}
           </div>
 
           <div className="rounded-[28px] border border-neutral-200 bg-white p-4 shadow-sm sm:p-6">
@@ -456,8 +549,8 @@ export default function DashboardDevis({
         </section>
 
         <section className="rounded-[32px] border border-neutral-200 bg-white p-4 shadow-sm md:p-6">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
-            <div className="relative">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_220px]">
+            <div className="relative sm:col-span-2 lg:col-span-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
               <input
                 type="text"
@@ -470,6 +563,7 @@ export default function DashboardDevis({
 
             <select
               value={statusFilter}
+              aria-label="Filtrer par statut"
               onChange={(event) => setStatusFilter(event.target.value)}
               className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-400"
             >
@@ -480,6 +574,16 @@ export default function DashboardDevis({
               <option value="accepted">Acceptés</option>
               <option value="cancelled">Annulés</option>
               <option value="archived">Archivés</option>
+            </select>
+
+            <select
+              value={sortBy}
+              aria-label="Trier les demandes"
+              onChange={(event) => setSortBy(event.target.value as "date" | "priority")}
+              className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-400"
+            >
+              <option value="date">Plus récentes d’abord</option>
+              <option value="priority">Priorité d’abord</option>
             </select>
           </div>
         </section>
@@ -503,6 +607,7 @@ export default function DashboardDevis({
           <section className="space-y-4">
             {filteredDevis.map((item) => {
               const isOpen = openId === item.id;
+              const priority = priorities.get(item.id)!;
 
               return (
                 <article
@@ -525,6 +630,8 @@ export default function DashboardDevis({
                           >
                             {formatStatus(item.status)}
                           </span>
+
+                          <PriorityBadge priority={priority} />
 
                           <span className="text-xs uppercase tracking-[0.18em] text-neutral-400">
                             #{item.id}
@@ -664,6 +771,8 @@ export default function DashboardDevis({
                             </div>
                           </div>
 
+                          <PriorityDetails priority={priority} />
+
                           <div className="min-w-0 rounded-[24px] border border-neutral-200 bg-white p-4 md:p-5">
                             <p className="text-sm font-medium text-neutral-900">
                               Coordonnées
@@ -687,7 +796,7 @@ export default function DashboardDevis({
                                 <span className="font-medium text-neutral-900">
                                   Contact préféré :
                                 </span>{" "}
-                                {item.preferred_contact_time || "—"}
+                                {formatContactTime(item.preferred_contact_time)}
                               </p>
                             </div>
                           </div>
