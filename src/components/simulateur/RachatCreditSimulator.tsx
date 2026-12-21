@@ -54,7 +54,7 @@ function toLine(draft: CreditDraft): CreditLine {
 }
 
 export default function RachatCreditSimulator() {
-  const [credits, setCredits] = useState<CreditDraft[]>(() => [newCredit(), newCredit()]);
+  const [credits, setCredits] = useState<CreditDraft[]>(() => [newCredit()]);
   const [housing, setHousing] = useState<RachatInput["housing"]>("proprietaire");
   const [income, setIncome] = useState("");
   const [otherCharges, setOtherCharges] = useState("");
@@ -101,7 +101,10 @@ export default function RachatCreditSimulator() {
       emptyText="Listez vos crédits en cours pour estimer votre nouvelle mensualité et savoir si un regroupement est envisageable."
     >
       <div>
-        <p className="mb-3 text-sm font-medium text-neutral-800">Vos crédits en cours</p>
+        <p className="text-sm font-medium text-neutral-800">Vos crédits en cours</p>
+        <p className="mb-3 mt-1 text-xs leading-5 text-neutral-500">
+          Renseignez un premier crédit, puis ajoutez les autres avec « Ajouter un crédit ».
+        </p>
         <div className="space-y-4">
           {credits.map((credit, index) => (
             <div key={credit.id} className="rounded-3xl border border-black/5 bg-neutral-50/80 p-4 sm:p-5">
